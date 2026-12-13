@@ -270,6 +270,14 @@ export async function POST(request: NextRequest) {
     ).catch(() => {});
   };
 
+  const githubWriteError = (status: number, fallback: string) => {
+    const msg =
+      status === 401 || status === 403
+        ? "Submission token lacks GitHub write permission (403). Enable Contents (Read & write) and Pull requests (Read & write) on GITHUB_REPO_TOKEN."
+        : fallback;
+    return NextResponse.json({ error: msg }, { status: 502 });
+  };
+
   // 3. Create new branch
   const createBranchRes = await githubApi(
     `/repos/${owner}/${repo}/git/refs`,
@@ -283,9 +291,9 @@ export async function POST(request: NextRequest) {
     }
   );
   if (!createBranchRes.ok) {
-    return NextResponse.json(
-      { error: "Could not create submission branch on GitHub." },
-      { status: 502 }
+    return githubWriteError(
+      createBranchRes.status,
+      "Could not create submission branch on GitHub."
     );
   }
 
@@ -304,9 +312,9 @@ export async function POST(request: NextRequest) {
   );
   if (!imgCommitRes.ok) {
     await cleanupBranch();
-    return NextResponse.json(
-      { error: "Could not commit Tibo image to branch." },
-      { status: 502 }
+    return githubWriteError(
+      imgCommitRes.status,
+      "Could not commit Tibo image to branch."
     );
   }
 
@@ -329,9 +337,9 @@ export async function POST(request: NextRequest) {
   );
   if (!jsonCommitRes.ok) {
     await cleanupBranch();
-    return NextResponse.json(
-      { error: "Could not update tibos.json on branch." },
-      { status: 502 }
+    return githubWriteError(
+      jsonCommitRes.status,
+      "Could not update tibos.json on branch."
     );
   }
 
@@ -364,9 +372,9 @@ export async function POST(request: NextRequest) {
   const expectedPrPrefix = `https://github.com/${owner}/${repo}/pull/`;
   if (!prRes.ok || !prRes.data?.html_url?.startsWith(expectedPrPrefix)) {
     await cleanupBranch();
-    return NextResponse.json(
-      { error: "Failed to open Pull Request on GitHub." },
-      { status: 502 }
+    return githubWriteError(
+      prRes.status,
+      "Failed to open Pull Request on GitHub."
     );
   }
 
