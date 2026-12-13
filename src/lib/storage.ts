@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 import type { PendingTibo } from "@/types/tibo";
 
 const DISCOVERED_KEY = "tiboverse:discovered:v1";
-const QUOTA_KEY = "tiboverse:quota:v1";
 const PENDING_KEY = "tiboverse:pending:v1";
 const STORAGE_EVENT = "tiboverse:storage-change";
 
@@ -123,44 +122,6 @@ export function saveLocalPendingTibo(item: PendingTibo): void {
     cachedRawPending = raw;
     cachedParsedPending = next;
     window.localStorage.setItem(PENDING_KEY, raw);
-    emitStorageChange();
-  } catch {
-    // ignore
-  }
-}
-
-export function loadTiboQuota(): number {
-  if (typeof window === "undefined") return 100;
-  try {
-    const raw = window.localStorage.getItem(QUOTA_KEY);
-    if (raw === null) return 100;
-    const n = Number(raw);
-    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 100;
-  } catch {
-    return 100;
-  }
-}
-
-export function useTiboQuota(): number {
-  return useSyncExternalStore(subscribeStorage, loadTiboQuota, () => 100);
-}
-
-export function consumeTiboQuota(step = 5): number {
-  if (typeof window === "undefined") return 100;
-  const next = Math.max(0, loadTiboQuota() - step);
-  try {
-    window.localStorage.setItem(QUOTA_KEY, String(next));
-    emitStorageChange();
-  } catch {
-    // ignore
-  }
-  return next;
-}
-
-export function resetTiboQuota(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(QUOTA_KEY, "100");
     emitStorageChange();
   } catch {
     // ignore

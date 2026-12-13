@@ -7,13 +7,10 @@ import type { PendingTibo, Tibo } from "@/types/tibo";
 import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
 import { GitHubIcon } from "./GitHubIcon";
 import {
-  consumeTiboQuota,
-  resetTiboQuota,
   saveDiscoveredSlug,
   updateTiboFavicon,
   useDiscoveredSlugs,
   useLocalPendingTibos,
-  useTiboQuota,
 } from "@/lib/storage";
 import { TiboModal } from "./TiboModal";
 import { AddTiboModal } from "./AddTiboModal";
@@ -45,11 +42,8 @@ export function TiboverseApp({
   const [searchOpen, setSearchOpen] = useState(false);
 
   const discovered = useDiscoveredSlugs();
-  const quota = useTiboQuota();
   const localPending = useLocalPendingTibos();
   const [serverPending, setServerPending] = useState<PendingTibo[]>([]);
-  const [resetMessage, setResetMessage] = useState<string | null>(null);
-  const resetTimerRef = useRef<number | null>(null);
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug);
   const [addModalOpen, setAddModalOpen] = useState(initialAddOpen);
@@ -95,12 +89,6 @@ export function TiboverseApp({
     }, 80);
     return () => window.clearInterval(id);
   }, [findPrimeActive, findPrimeWon]);
-
-  useEffect(() => {
-    return () => {
-      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
-    };
-  }, []);
 
   const visibleTibos = useMemo(() => {
     let base = TIBOS;
@@ -184,18 +172,8 @@ export function TiboverseApp({
   useEffect(() => {
     if (!selectedTibo) return;
     saveDiscoveredSlug(selectedTibo.slug);
-    consumeTiboQuota(5);
     updateTiboFavicon(selectedTibo.image);
   }, [selectedTibo]);
-
-  const handleResetQuota = () => {
-    resetTiboQuota();
-    setResetMessage("We learn. We reset. Enjoy.");
-    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
-    resetTimerRef.current = window.setTimeout(() => {
-      setResetMessage(null);
-    }, 3200);
-  };
 
   const handleOpenTibo = useCallback(
     (tibo: Tibo) => {
@@ -415,24 +393,6 @@ export function TiboverseApp({
           </nav>
         </div>
 
-        {/* Transient Status Bars */}
-        {resetMessage ? (
-          <div className="border-t border-[#171614]/10 bg-[#171614] px-4 py-1.5 text-center text-xs text-[#FCFBF8]">
-            {resetMessage}
-          </div>
-        ) : quota === 0 && !findPrimeActive ? (
-          <div className="flex items-center justify-between gap-4 border-t border-[#171614]/10 bg-[#EFECE5] px-4 py-1.5 text-xs text-[#171614] sm:px-6 lg:px-8">
-            <span>Tibo browsing limit reached (0%). You can keep browsing, or reset your limits.</span>
-            <button
-              type="button"
-              onClick={handleResetQuota}
-              className="shrink-0 bg-[#171614] px-2.5 py-0.5 text-[11px] font-medium text-[#FCFBF8] hover:opacity-85 transition-opacity cursor-pointer"
-            >
-              Reset
-            </button>
-          </div>
-        ) : null}
-
         {findPrimeActive && (
           <div className="flex items-center justify-between border-t border-[#171614]/10 bg-[#171614] px-4 py-2 text-xs text-[#FCFBF8] sm:px-6 lg:px-8">
             <div className="flex items-center gap-4">
@@ -576,13 +536,6 @@ export function TiboverseApp({
               className="hover:text-[#171614] transition-colors cursor-pointer"
             >
               Add Tibo
-            </button>
-            <button
-              type="button"
-              onClick={handleResetQuota}
-              className="hover:text-[#171614] transition-colors cursor-pointer"
-            >
-              Reset limits
             </button>
             <Link href="/about" className="hover:text-[#171614] transition-colors">
               About
