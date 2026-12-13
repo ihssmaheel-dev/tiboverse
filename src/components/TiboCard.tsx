@@ -95,8 +95,6 @@ export function TiboCard({
             <span className="font-mono font-medium text-[#171614] tabular-nums">
               {formatTiboNumber(tibo.id)}
             </span>
-            <span className="text-[#171614]/25">·</span>
-            <span>{tibo.rarity}</span>
             {tibo.contributor && /^[a-zA-Z0-9-]+$/.test(tibo.contributor) && (
               <>
                 <span className="text-[#171614]/25">·</span>

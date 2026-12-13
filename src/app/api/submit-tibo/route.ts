@@ -254,13 +254,9 @@ export async function POST(request: NextRequest) {
     slug,
     name,
     description,
-    category: "community",
-    rarity: "Rare",
-    image: `/tibos/${slug}.webp`,
-    traits: ["community", slug],
     variationNote,
+    image: `/tibos/${slug}.webp`,
     contributor: user.login,
-    createdAt: new Date().toISOString(),
   };
 
   const updatedTibos = [...existingTibos, newEntry];

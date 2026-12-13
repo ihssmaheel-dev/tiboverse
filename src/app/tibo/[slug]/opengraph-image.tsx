@@ -118,7 +118,8 @@ export default async function OpenGraphImage({
                 textTransform: "uppercase",
               }}
             >
-              TIBOVERSE · {formatTiboNumber(tibo.id)} · {tibo.rarity.toUpperCase()}
+              TIBOVERSE · {formatTiboNumber(tibo.id)}
+              {tibo.contributor ? ` · @${tibo.contributor}` : ""}
             </div>
             <div
               style={{
