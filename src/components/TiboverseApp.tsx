@@ -26,18 +26,13 @@ interface TiboverseAppProps {
 
 function TiboSilhouette({ muted = false }: { muted?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 100 100"
+    <img
+      src="/silhouette.webp"
+      alt=""
       aria-hidden="true"
-      className={`h-full w-full ${muted ? "text-[#DCD7CB]" : "text-[#D4CFC2]"}`}
-      fill="currentColor"
-    >
-      {/* Subtle tilted head-and-shoulders silhouette matching Tibo Prime */}
-      <g transform="rotate(6 52 46)">
-        <ellipse cx="52" cy="40" rx="16.5" ry="20.5" />
-      </g>
-      <path d="M43 57 L60 57 L62 67 C75 71 84 82 88 100 L14 100 C18 82 28 71 41 67 Z" />
-    </svg>
+      loading="lazy"
+      className={`h-full w-full object-cover ${muted ? "opacity-75" : ""}`}
+    />
   );
 }
 
