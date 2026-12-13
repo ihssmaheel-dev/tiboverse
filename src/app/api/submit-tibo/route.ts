@@ -76,14 +76,9 @@ export async function POST(request: NextRequest) {
 
   const rawName = form.get("name");
   const rawDescription = form.get("description");
-  const rawVariationNote = form.get("variationNote");
   const file = form.get("image");
 
-  if (
-    typeof rawName !== "string" ||
-    typeof rawDescription !== "string" ||
-    typeof rawVariationNote !== "string"
-  ) {
+  if (typeof rawName !== "string" || typeof rawDescription !== "string") {
     return NextResponse.json(
       { error: "Invalid text fields." },
       { status: 400 }
@@ -92,7 +87,6 @@ export async function POST(request: NextRequest) {
 
   const name = sanitizeTextInput(rawName);
   const description = sanitizeTextInput(rawDescription);
-  const variationNote = sanitizeTextInput(rawVariationNote);
 
   if (name.length < 2 || name.length > 28) {
     return NextResponse.json(
@@ -103,12 +97,6 @@ export async function POST(request: NextRequest) {
   if (description.length < 4 || description.length > 80) {
     return NextResponse.json(
       { error: "Description must be between 4 and 80 characters." },
-      { status: 400 }
-    );
-  }
-  if (variationNote.length < 2 || variationNote.length > 36) {
-    return NextResponse.json(
-      { error: "Variation must be between 2 and 36 characters." },
       { status: 400 }
     );
   }
@@ -254,7 +242,6 @@ export async function POST(request: NextRequest) {
     slug,
     name,
     description,
-    variationNote,
     image: `/tibos/${slug}.webp`,
     contributor: user.login,
   };
@@ -347,7 +334,6 @@ export async function POST(request: NextRequest) {
   const prBody = [
     `### New Tibo Submission`,
     `- **Name:** ${name}`,
-    `- **Variation:** ${variationNote}`,
     `- **Description:** ${description}`,
     `- **Submitted by:** @${user.login}`,
     `- **File:** \`public/tibos/${slug}.webp\``,

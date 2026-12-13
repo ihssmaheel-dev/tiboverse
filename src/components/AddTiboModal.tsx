@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, CheckCircle2, ImagePlus, LogOut, X } from "lucide-react";
 import { GitHubIcon } from "./GitHubIcon";
+import { SlideToSubmit } from "./SlideToSubmit";
 import type { PendingTibo } from "@/types/tibo";
 import { saveLocalPendingTibo } from "@/lib/storage";
 
@@ -89,7 +90,6 @@ export function AddTiboModal({
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const [name, setName] = useState("");
-  const [variationNote, setVariationNote] = useState("");
   const [description, setDescription] = useState("");
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -99,6 +99,7 @@ export function AddTiboModal({
   const [submittedPr, setSubmittedPr] = useState<PendingTibo | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -164,7 +165,6 @@ export function AddTiboModal({
 
   const resetForm = () => {
     setName("");
-    setVariationNote("");
     setDescription("");
     setImageBlob(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -173,19 +173,30 @@ export function AddTiboModal({
     setError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const isFormReady =
+    Boolean(imageBlob) &&
+    name.trim().length >= 2 &&
+    description.trim().length >= 4;
+
+  const validateBeforeSubmit = (): boolean => {
     if (!imageBlob) {
       setError("Please upload your 1:1 Tibo image.");
-      return;
+      return false;
     }
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return false;
+    }
+    return true;
+  };
+
+  const submitForm = async () => {
+    if (!validateBeforeSubmit() || !imageBlob) return;
     setError(null);
     setSubmitting(true);
 
     try {
       const fd = new FormData();
       fd.set("name", name.trim());
-      fd.set("variationNote", variationNote.trim());
       fd.set("description", description.trim());
       fd.set("image", imageBlob, "tibo.webp");
 
@@ -358,7 +369,13 @@ export function AddTiboModal({
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form
+                  ref={formRef}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                  }}
+                  className="space-y-4"
+                >
                   {/* Signed-in user bar */}
                   <div className="flex items-center justify-between border border-[#171614]/10 bg-[#F4F1EA] px-3 py-2 text-xs">
                     <div className="flex items-center gap-2">
@@ -442,12 +459,19 @@ export function AddTiboModal({
                   </div>
 
                   {/* Fields */}
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-3">
                     <label className="block">
                       <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
                         <span>
                           Tibo Name
                           <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
+                        </span>
+                        <span
+                          className={`font-mono text-[10.5px] tabular-nums ${
+                            name.length >= 24 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                          }`}
+                        >
+                          {name.length}/28
                         </span>
                       </span>
                       <input
@@ -465,55 +489,29 @@ export function AddTiboModal({
                     <label className="block">
                       <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
                         <span>
-                          Variation
+                          Short Description
                           <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
                         </span>
                         <span
                           className={`font-mono text-[10.5px] tabular-nums ${
-                            variationNote.length >= 32 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                            description.length >= 72 ? "text-[#B91C1C]" : "text-[#8A867D]"
                           }`}
                         >
-                          {variationNote.length}/36
+                          {description.length}/80
                         </span>
                       </span>
                       <input
                         type="text"
                         required
-                        minLength={2}
-                        maxLength={36}
-                        value={variationNote}
-                        onChange={(e) => setVariationNote(e.target.value)}
-                        placeholder="e.g. Completely bald"
+                        minLength={4}
+                        maxLength={80}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="e.g. Less hair. More compute."
                         className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
                       />
                     </label>
                   </div>
-
-                  <label className="block">
-                    <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
-                      <span>
-                        Short Description
-                        <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
-                      </span>
-                      <span
-                        className={`font-mono text-[10.5px] tabular-nums ${
-                          description.length >= 72 ? "text-[#B91C1C]" : "text-[#8A867D]"
-                        }`}
-                      >
-                        {description.length}/80
-                      </span>
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      minLength={4}
-                      maxLength={80}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="e.g. Less hair. More compute."
-                      className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
-                    />
-                  </label>
 
                   {error && (
                     <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
@@ -521,21 +519,23 @@ export function AddTiboModal({
                     </p>
                   )}
 
-                  <div className="flex items-center justify-end gap-2 pt-1">
+                  <div className="flex items-center gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={onClose}
-                      className="h-9 border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] cursor-pointer"
+                      disabled={submitting}
+                      className="h-10 shrink-0 border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
                     >
                       Cancel
                     </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="h-9 bg-[#171614] px-5 text-xs font-medium text-[#FAF8F4] hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                    >
-                      {submitting ? "Opening PR..." : "Submit for approval"}
-                    </button>
+                    <SlideToSubmit
+                      ready={isFormReady}
+                      submitting={submitting}
+                      onBlockedClick={() => {
+                        void validateBeforeSubmit();
+                      }}
+                      onConfirm={submitForm}
+                    />
                   </div>
                 </form>
               )}

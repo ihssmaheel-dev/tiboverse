@@ -3,7 +3,6 @@ export interface Tibo {
   slug: string;
   name: string;
   description: string;
-  variationNote: string;
   image: string;
   contributor?: string;
 }

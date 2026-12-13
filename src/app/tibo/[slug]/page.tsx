@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: TiboPageProps): Promise<Metad
 
   const num = formatTiboNumber(tibo.id);
   const title = `${tibo.name} (${num})`;
-  const description = `${tibo.description} — ${tibo.variationNote}. Part of the Tiboverse multiverse.`;
+  const description = `${tibo.description} Part of the Tiboverse multiverse.`;
 
   return {
     title,

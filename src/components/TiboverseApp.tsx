@@ -102,7 +102,6 @@ export function TiboverseApp({
           t.name.toLowerCase().includes(q) ||
           t.slug.toLowerCase().includes(q) ||
           t.description.toLowerCase().includes(q) ||
-          t.variationNote.toLowerCase().includes(q) ||
           (qHandle.length > 0 && (t.contributor?.toLowerCase().includes(qHandle) ?? false)) ||
           num.includes(q)
         );

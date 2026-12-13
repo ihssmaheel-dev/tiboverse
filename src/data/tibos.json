@@ -4,7 +4,6 @@
     "slug": "prime",
     "name": "Tibo Prime",
     "description": "The one that started it all.",
-    "variationNote": "Original photograph",
     "image": "/tibos/prime.webp",
     "contributor": "ihssmaheel-dev"
   },
@@ -13,7 +12,6 @@
     "slug": "tibo-classic",
     "name": "Tibo Classic",
     "description": "Before six months of non-stop model launches.",
-    "variationNote": "Slightly younger Tibo",
     "image": "/tibos/tibo-classic.webp",
     "contributor": "ihssmaheel-dev"
   },
@@ -22,7 +20,6 @@
     "slug": "tibo-hd",
     "name": "Tibo HD",
     "description": "Unnecessarily sharp detail in the exact same hallway.",
-    "variationNote": "Extremely sharp Tibo",
     "image": "/tibos/tibo-hd.webp",
     "contributor": "ihssmaheel-dev"
   },
@@ -31,7 +28,6 @@
     "slug": "grandpabo",
     "name": "Grandpabo",
     "description": "Old is gold",
-    "variationNote": "Old tibo",
     "image": "/tibos/grandpabo.webp",
     "contributor": "ihssmaheel-dev"
   }

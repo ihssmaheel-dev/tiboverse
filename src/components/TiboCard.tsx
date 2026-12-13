@@ -82,7 +82,7 @@ export function TiboCard({
       <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:aspect-auto md:h-full md:border-b-0 md:border-r">
         <img
           src={tibo.image}
-          alt={`${tibo.name} — ${tibo.variationNote}`}
+          alt={tibo.name}
           className="block h-full w-full object-cover"
         />
       </div>
@@ -134,16 +134,13 @@ export function TiboCard({
           </div>
         </div>
 
-        {/* Title, Description & Variation */}
+        {/* Title & Description */}
         <div className="my-auto py-2 text-left">
           <h2 className="truncate text-[22px] font-semibold tracking-[-0.025em] leading-tight text-[#171614]">
             {tibo.name}
           </h2>
-          <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.45] text-[#171614]/80 break-words">
+          <p className="mt-2 line-clamp-2 text-[14px] leading-[1.5] text-[#171614]/82 break-words">
             {tibo.description}
-          </p>
-          <p className="mt-1.5 truncate text-[11.5px] text-[#737069]">
-            {tibo.variationNote}
           </p>
         </div>
 
