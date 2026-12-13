@@ -25,5 +25,14 @@
     "variationNote": "Extremely sharp Tibo",
     "image": "/tibos/tibo-hd.webp",
     "contributor": "ihssmaheel-dev"
+  },
+  {
+    "id": 4,
+    "slug": "grandpabo",
+    "name": "Grandpabo",
+    "description": "Old is gold",
+    "variationNote": "Old tibo",
+    "image": "/tibos/grandpabo.webp",
+    "contributor": "ihssmaheel-dev"
   }
 ]
