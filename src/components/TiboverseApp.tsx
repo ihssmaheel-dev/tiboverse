@@ -450,13 +450,20 @@ export function TiboverseApp({
                   className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                 />
                 {!findPrimeActive && (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-baseline justify-between bg-[#171614]/82 px-2 py-1 text-[#FCFBF8] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                    <span className="truncate text-[11px] font-medium">
-                      {tibo.name}
-                    </span>
-                    <span className="ml-1.5 shrink-0 font-mono text-[10px] opacity-70 tabular-nums">
-                      {tibo.contributor ? `@${tibo.contributor}` : formatTiboNumber(tibo.id)}
-                    </span>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#171614]/88 px-2 py-1.5 text-[#FCFBF8] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                    <div className="flex items-baseline justify-between gap-1.5">
+                      <span className="truncate text-[11.5px] font-medium leading-tight">
+                        {tibo.name}
+                      </span>
+                      <span className="shrink-0 font-mono text-[9.5px] leading-tight text-[#FCFBF8]/60 tabular-nums">
+                        {formatTiboNumber(tibo.id)}
+                      </span>
+                    </div>
+                    {tibo.contributor && (
+                      <div className="mt-0.5 truncate font-mono text-[9.5px] leading-tight text-[#FCFBF8]/70">
+                        @{tibo.contributor}
+                      </div>
+                    )}
                   </div>
                 )}
               </button>
