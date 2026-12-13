@@ -1,0 +1,531 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight, CheckCircle2, ImagePlus, LogOut, X } from "lucide-react";
+
+function GitHubIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+    </svg>
+  );
+}
+import type { PendingTibo } from "@/types/tibo";
+import { saveLocalPendingTibo } from "@/lib/storage";
+
+interface AuthUser {
+  login: string;
+  avatarUrl: string;
+}
+
+interface AddTiboModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmitted: (item: PendingTibo) => void;
+  authError?: string | null;
+}
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  not_configured: "GitHub OAuth is not configured yet in environment variables.",
+  cancelled: "GitHub sign-in was cancelled.",
+  oauth_denied: "GitHub sign-in was denied.",
+  oauth_state: "GitHub sign-in session expired or did not match. Please try again.",
+  token_exchange: "Could not complete GitHub sign-in token exchange. Please try again.",
+  user_fetch: "Could not read your GitHub profile. Please try again.",
+  session_secret: "Server session secret is not configured properly.",
+};
+
+async function convertFileToSquareWebp(file: File): Promise<{ blob: Blob; previewUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read image file."));
+      el.src = objectUrl;
+    });
+
+    if (img.naturalWidth < 128 || img.naturalHeight < 128) {
+      throw new Error("Image must be at least 128×128 pixels.");
+    }
+
+    const size = 640;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unavailable.");
+
+    const minSide = Math.min(img.naturalWidth, img.naturalHeight);
+    const sx = (img.naturalWidth - minSide) / 2;
+    const sy = (img.naturalHeight - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+    let blob: Blob | null = null;
+    for (const quality of [0.88, 0.78, 0.68]) {
+      const candidate = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error("WebP conversion failed."))),
+          "image/webp",
+          quality
+        );
+      });
+      blob = candidate;
+      if (candidate.size <= 480 * 1024) break;
+    }
+    if (!blob || blob.size > 500 * 1024) {
+      throw new Error("Compressed image exceeds 500 KB limit. Try a simpler image.");
+    }
+
+    const previewUrl = URL.createObjectURL(blob);
+    return { blob, previewUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export function AddTiboModal({
+  open,
+  onClose,
+  onSubmitted,
+  authError,
+}: AddTiboModalProps) {
+  const [loadingAuth, setLoadingAuth] = useState(true);
+  const [oauthConfigured, setOauthConfigured] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  const [name, setName] = useState("");
+  const [variationNote, setVariationNote] = useState("");
+  const [description, setDescription] = useState("");
+  const [imageBlob, setImageBlob] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedPr, setSubmittedPr] = useState<PendingTibo | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((data: { configured?: boolean; user?: AuthUser | null }) => {
+        if (!active) return;
+        setOauthConfigured(Boolean(data.configured));
+        setUser(data.user ?? null);
+      })
+      .catch(() => {
+        if (!active) return;
+        setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoadingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleFileChange = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    try {
+      const { blob, previewUrl: nextPreview } = await convertFileToSquareWebp(file);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setImageBlob(blob);
+      setPreviewUrl(nextPreview);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not process image.");
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (res.ok) {
+        setUser(null);
+        setError(null);
+      }
+    } catch {
+      // ignore network error on sign out
+    }
+  };
+
+  const resetForm = () => {
+    setName("");
+    setVariationNote("");
+    setDescription("");
+    setImageBlob(null);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setSubmittedPr(null);
+    setError(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!imageBlob) {
+      setError("Please upload your 1:1 Tibo image.");
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const fd = new FormData();
+      fd.set("name", name.trim());
+      fd.set("variationNote", variationNote.trim());
+      fd.set("description", description.trim());
+      fd.set("image", imageBlob, "tibo.webp");
+
+      const res = await fetch("/api/submit-tibo", {
+        method: "POST",
+        body: fd,
+      });
+      const text = await res.text();
+      let json: {
+        error?: string;
+        slug?: string;
+        name?: string;
+        contributor?: string;
+        prUrl?: string;
+        prNumber?: number;
+      } = {};
+      try {
+        json = text ? (JSON.parse(text) as typeof json) : {};
+      } catch {
+        // non-JSON response
+      }
+
+      if (!res.ok || !json.prUrl || !json.slug) {
+        setError(json.error ?? "Submission failed. Please try again.");
+        return;
+      }
+
+      const pending: PendingTibo = {
+        id: `pr-${json.prNumber ?? Date.now()}`,
+        name: json.name ?? name.trim(),
+        slug: json.slug,
+        contributor: json.contributor ?? user?.login ?? "you",
+        prUrl: json.prUrl,
+        prNumber: json.prNumber,
+        createdAt: new Date().toISOString(),
+      };
+      saveLocalPendingTibo(pending);
+      setSubmittedPr(pending);
+      onSubmitted(pending);
+    } catch {
+      setError("Network error while submitting.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="add-tibo-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171614]/55 p-4 backdrop-blur-[4px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add Tibo"
+        >
+          <motion.div
+            key="add-tibo-card"
+            initial={{ scale: 0.97, y: 6 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.98, y: 4 }}
+            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="my-auto w-full max-w-[540px] border border-[#171614]/15 bg-[#FAF8F4] text-[#171614] shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)]"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-[#171614]/10 px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-semibold tracking-tight">Add a Tibo</h2>
+                <p className="text-[11.5px] text-[#737069]">
+                  Opens a GitHub PR for review. Once merged, your @username is credited.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close Add Tibo"
+                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 sm:p-6">
+              {authError && (
+                <div className="mb-4 border border-[#171614]/20 bg-[#EFECE4] px-3 py-2 text-xs text-[#171614]">
+                  {AUTH_ERROR_MESSAGES[authError] ??
+                    "GitHub sign-in did not complete. Please try again."}
+                </div>
+              )}
+
+              {loadingAuth ? (
+                <div className="py-10 text-center text-xs text-[#737069]">
+                  Checking GitHub session...
+                </div>
+              ) : !user ? (
+                <div className="space-y-4 py-4 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center border border-[#171614]/12 bg-[#EFECE4]">
+                    <GitHubIcon className="h-6 w-6 text-[#171614]" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-[#171614]">
+                      Sign in with GitHub to contribute
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#737069]">
+                      Keep the beige wall, matte black T-shirt, head tilt, and smile.
+                      Only change the variation.
+                    </p>
+                  </div>
+                  <div className="pt-1">
+                    {oauthConfigured ? (
+                      <a
+                        href="/api/auth/github"
+                        className="inline-flex h-9 items-center gap-2 bg-[#171614] px-5 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity"
+                      >
+                        <GitHubIcon className="h-3.5 w-3.5" />
+                        Continue with GitHub
+                      </a>
+                    ) : (
+                      <p className="border border-[#171614]/12 bg-[#EFECE4] p-3 text-left font-mono text-[11px] text-[#5B5852]">
+                        Set <code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>,{" "}
+                        <code>SESSION_SECRET</code>, <code>GITHUB_REPO</code>, and{" "}
+                        <code>GITHUB_REPO_TOKEN</code> in <code>.env.local</code> to enable live PR submissions.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : submittedPr ? (
+                <div className="space-y-4 py-4 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center bg-[#171614] text-[#FAF8F4]">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold">
+                      Waiting for approval
+                    </h3>
+                    <p className="mt-1 text-xs text-[#737069]">
+                      <span className="font-medium text-[#171614]">{submittedPr.name}</span>{" "}
+                      was submitted as a Pull Request by @{submittedPr.contributor}.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2.5 pt-1">
+                    {submittedPr.prUrl.startsWith("https://github.com/") && (
+                      <a
+                        href={submittedPr.prUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 items-center gap-1.5 border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium hover:border-[#171614] hover:bg-[#EFECE5] transition-colors"
+                      >
+                        View PR
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetForm();
+                        onClose();
+                      }}
+                      className="inline-flex h-9 items-center bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Signed-in user bar */}
+                  <div className="flex items-center justify-between border border-[#171614]/10 bg-[#F4F1EA] px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      {user.avatarUrl && (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.login}
+                          className="h-5 w-5 object-cover"
+                        />
+                      )}
+                      <span>
+                        Signed in as{" "}
+                        <strong className="font-medium">@{user.login}</strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="inline-flex items-center gap-1 text-[#737069] hover:text-[#171614] cursor-pointer"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      Sign out
+                    </button>
+                  </div>
+
+                  {/* Side-by-side Reference & Upload */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[#737069]">
+                        Reference (match pose &amp; wall)
+                      </p>
+                      <div className="aspect-square w-full overflow-hidden border border-[#171614]/12 bg-[#EFECE4]">
+                        <img
+                          src="/tibos/prime.webp"
+                          alt="Tibo Prime reference"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[#737069]">
+                        Your Tibo (1:1 auto-crop)
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="group relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden border border-dashed border-[#171614]/25 bg-[#EFECE4]/70 text-center hover:border-[#171614] transition-colors cursor-pointer"
+                      >
+                        {previewUrl ? (
+                          <img
+                            src={previewUrl}
+                            alt="Uploaded Tibo preview"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="p-3">
+                            <ImagePlus className="mx-auto h-5 w-5 text-[#6B675F] group-hover:text-[#171614]" />
+                            <span className="mt-2 block text-xs font-medium text-[#171614]">
+                              Choose image
+                            </span>
+                            <span className="mt-0.5 block text-[11px] text-[#737069]">
+                              PNG, JPG, or WebP
+                            </span>
+                          </div>
+                        )}
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => {
+                          const selected = e.target.files?.[0];
+                          e.currentTarget.value = "";
+                          void handleFileChange(selected);
+                        }}
+                        className="hidden"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Fields */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="text-[11px] font-medium text-[#737069]">
+                        Tibo Name
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={40}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g. Baldibo"
+                        className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="text-[11px] font-medium text-[#737069]">
+                        Variation
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={60}
+                        value={variationNote}
+                        onChange={(e) => setVariationNote(e.target.value)}
+                        placeholder="e.g. Completely bald"
+                        className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block">
+                    <span className="text-[11px] font-medium text-[#737069]">
+                      Short Description
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      minLength={4}
+                      maxLength={140}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="e.g. Less hair. More compute."
+                      className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                    />
+                  </label>
+
+                  {error && (
+                    <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
+                      {error}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="h-9 border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-9 bg-[#171614] px-5 text-xs font-medium text-[#FAF8F4] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    >
+                      {submitting ? "Opening PR..." : "Submit for approval"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
