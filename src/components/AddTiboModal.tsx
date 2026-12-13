@@ -402,6 +402,7 @@ export function AddTiboModal({
                     <div>
                       <p className="mb-1.5 text-[11px] font-medium text-[#737069]">
                         Your Tibo (1:1 auto-crop)
+                        <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
                       </p>
                       <button
                         type="button"
@@ -443,8 +444,11 @@ export function AddTiboModal({
                   {/* Fields */}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block">
-                      <span className="text-[11px] font-medium text-[#737069]">
-                        Tibo Name
+                      <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
+                        <span>
+                          Tibo Name
+                          <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
+                        </span>
                       </span>
                       <input
                         type="text"
@@ -459,8 +463,18 @@ export function AddTiboModal({
                     </label>
 
                     <label className="block">
-                      <span className="text-[11px] font-medium text-[#737069]">
-                        Variation
+                      <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
+                        <span>
+                          Variation
+                          <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
+                        </span>
+                        <span
+                          className={`font-mono text-[10.5px] tabular-nums ${
+                            variationNote.length >= 55 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                          }`}
+                        >
+                          {variationNote.length}/60
+                        </span>
                       </span>
                       <input
                         type="text"
@@ -476,8 +490,18 @@ export function AddTiboModal({
                   </div>
 
                   <label className="block">
-                    <span className="text-[11px] font-medium text-[#737069]">
-                      Short Description
+                    <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium text-[#737069]">
+                      <span>
+                        Short Description
+                        <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
+                      </span>
+                      <span
+                        className={`font-mono text-[10.5px] tabular-nums ${
+                          description.length >= 130 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                        }`}
+                      >
+                        {description.length}/140
+                      </span>
                     </span>
                     <input
                       type="text"
