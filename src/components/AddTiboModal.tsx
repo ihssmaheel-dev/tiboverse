@@ -454,7 +454,7 @@ export function AddTiboModal({
                         type="text"
                         required
                         minLength={2}
-                        maxLength={40}
+                        maxLength={28}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Baldibo"
@@ -470,17 +470,17 @@ export function AddTiboModal({
                         </span>
                         <span
                           className={`font-mono text-[10.5px] tabular-nums ${
-                            variationNote.length >= 55 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                            variationNote.length >= 32 ? "text-[#B91C1C]" : "text-[#8A867D]"
                           }`}
                         >
-                          {variationNote.length}/60
+                          {variationNote.length}/36
                         </span>
                       </span>
                       <input
                         type="text"
                         required
                         minLength={2}
-                        maxLength={60}
+                        maxLength={36}
                         value={variationNote}
                         onChange={(e) => setVariationNote(e.target.value)}
                         placeholder="e.g. Completely bald"
@@ -497,17 +497,17 @@ export function AddTiboModal({
                       </span>
                       <span
                         className={`font-mono text-[10.5px] tabular-nums ${
-                          description.length >= 130 ? "text-[#B91C1C]" : "text-[#8A867D]"
+                          description.length >= 72 ? "text-[#B91C1C]" : "text-[#8A867D]"
                         }`}
                       >
-                        {description.length}/140
+                        {description.length}/80
                       </span>
                     </span>
                     <input
                       type="text"
                       required
                       minLength={4}
-                      maxLength={140}
+                      maxLength={80}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="e.g. Less hair. More compute."

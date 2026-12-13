@@ -43,7 +43,7 @@ export async function GET() {
     .map((pr) => {
       const match = /^Add Tibo:\s*(.+?)\s*\(@([^)]+)\)$/.exec(pr.title);
       const rawName = match?.[1] ?? pr.title.replace(/^Add Tibo:\s*/i, "");
-      const name = sanitizeTextInput(rawName).slice(0, 40) || "Pending Tibo";
+      const name = sanitizeTextInput(rawName).slice(0, 28) || "Pending Tibo";
       const rawUser = match?.[2]?.trim() ?? "";
       const contributor = isValidGitHubHandle(rawUser) ? rawUser : "community";
       return {

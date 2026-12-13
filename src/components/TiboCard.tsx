@@ -79,7 +79,7 @@ export function TiboCard({
       className="w-full max-w-[min(340px,calc(100vw-2rem))] md:w-[680px] md:max-w-[calc(100vw-2rem)] bg-[#FAF8F4] text-[#171614] border border-[#171614]/15 shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)] md:grid md:grid-cols-[284px_1fr]"
     >
       {/* Left: Compact Crisp Square Portrait */}
-      <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:border-b-0 md:border-r">
+      <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:aspect-auto md:h-full md:border-b-0 md:border-r">
         <img
           src={tibo.image}
           alt={`${tibo.name} — ${tibo.variationNote}`}
@@ -88,7 +88,7 @@ export function TiboCard({
       </div>
 
       {/* Right: Sleek Compact Information & Controls */}
-      <div className="flex flex-col justify-between p-4 sm:p-5">
+      <div className="flex min-w-0 flex-col justify-between p-4 sm:p-5">
         {/* Top Meta Bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-[#737069]">
@@ -136,13 +136,13 @@ export function TiboCard({
 
         {/* Title, Description & Variation */}
         <div className="my-auto py-2 text-left">
-          <h2 className="text-[22px] font-semibold tracking-[-0.025em] leading-tight text-[#171614]">
+          <h2 className="truncate text-[22px] font-semibold tracking-[-0.025em] leading-tight text-[#171614]">
             {tibo.name}
           </h2>
-          <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#171614]/80">
+          <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.45] text-[#171614]/80 break-words">
             {tibo.description}
           </p>
-          <p className="mt-1.5 text-[11.5px] text-[#737069]">
+          <p className="mt-1.5 truncate text-[11.5px] text-[#737069]">
             {tibo.variationNote}
           </p>
         </div>

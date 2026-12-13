@@ -94,21 +94,21 @@ export async function POST(request: NextRequest) {
   const description = sanitizeTextInput(rawDescription);
   const variationNote = sanitizeTextInput(rawVariationNote);
 
-  if (name.length < 2 || name.length > 40) {
+  if (name.length < 2 || name.length > 28) {
     return NextResponse.json(
-      { error: "Tibo name must be between 2 and 40 characters." },
+      { error: "Tibo name must be between 2 and 28 characters." },
       { status: 400 }
     );
   }
-  if (description.length < 4 || description.length > 140) {
+  if (description.length < 4 || description.length > 80) {
     return NextResponse.json(
-      { error: "Description must be between 4 and 140 characters." },
+      { error: "Description must be between 4 and 80 characters." },
       { status: 400 }
     );
   }
-  if (variationNote.length < 2 || variationNote.length > 60) {
+  if (variationNote.length < 2 || variationNote.length > 36) {
     return NextResponse.json(
-      { error: "Variation note must be between 2 and 60 characters." },
+      { error: "Variation must be between 2 and 36 characters." },
       { status: 400 }
     );
   }
