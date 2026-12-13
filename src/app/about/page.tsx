@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
 import { GitHubIcon } from "@/components/GitHubIcon";
+import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: "About",
@@ -216,38 +217,7 @@ export default function AboutPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#171614]/10 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-sm font-medium text-[#171614]">
-              One Tibo. Infinite possibilities.
-            </p>
-            <p className="mt-0.5 text-xs text-[#737069]">
-              We learn. We reset. Enjoy. · An unofficial community experiment.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-[#737069]">
-            <Link href="/" className="hover:text-[#171614] transition-colors">
-              All Tibos
-            </Link>
-            <Link
-              href="/?add_tibo=1"
-              className="hover:text-[#171614] transition-colors"
-            >
-              Add Tibo
-            </Link>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 hover:text-[#171614] transition-colors"
-            >
-              <GitHubIcon className="h-3.5 w-3.5" />
-              <span>GitHub</span>
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter showAboutLink={false} />
     </div>
   );
 }

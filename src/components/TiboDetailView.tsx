@@ -6,6 +6,7 @@ import type { Tibo } from "@/types/tibo";
 import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
 import { saveDiscoveredSlug, updateTiboFavicon } from "@/lib/storage";
 import { GitHubIcon } from "./GitHubIcon";
+import { SiteFooter } from "./SiteFooter";
 import { TiboCard } from "./TiboCard";
 
 interface TiboDetailViewProps {
@@ -71,9 +72,7 @@ export function TiboDetailView({ tibo, prevTibo, nextTibo }: TiboDetailViewProps
         />
       </main>
 
-      <footer className="border-t border-[#171614]/10 px-4 py-5 text-center text-xs text-[#737069]">
-        One Tibo. Infinite possibilities.
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

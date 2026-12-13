@@ -14,6 +14,7 @@ import {
 } from "@/lib/storage";
 import { TiboModal } from "./TiboModal";
 import { AddTiboModal } from "./AddTiboModal";
+import { SiteFooter } from "./SiteFooter";
 
 interface TiboverseAppProps {
   initialSlug?: string | null;
@@ -518,41 +519,10 @@ export function TiboverseApp({
         )}
       </main>
 
-      {/* Clean Minimal Footer */}
-      <footer className="border-t border-[#171614]/10 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-sm font-medium text-[#171614]">
-              One Tibo. Infinite possibilities.
-            </p>
-            <p className="mt-0.5 text-xs text-[#737069]">
-              We learn. We reset. Enjoy. · An unofficial community experiment.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-[#737069]">
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              className="hover:text-[#171614] transition-colors cursor-pointer"
-            >
-              Add Tibo
-            </button>
-            <Link href="/about" className="hover:text-[#171614] transition-colors">
-              About
-            </Link>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub repository"
-              className="inline-flex items-center gap-1 hover:text-[#171614] transition-colors"
-            >
-              <GitHubIcon className="h-3.5 w-3.5" />
-              <span>GitHub</span>
-            </a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter
+        onAddTibo={() => setAddModalOpen(true)}
+        showHomeLink={false}
+      />
 
       <TiboModal
         tibo={selectedTibo}
