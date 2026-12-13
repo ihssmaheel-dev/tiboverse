@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import type { Tibo } from "@/types/tibo";
-import { TIBOS, formatTiboNumber } from "@/lib/tibos";
+import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
 import { saveDiscoveredSlug, updateTiboFavicon } from "@/lib/storage";
+import { GitHubIcon } from "./GitHubIcon";
 import { TiboCard } from "./TiboCard";
 
 interface TiboDetailViewProps {
@@ -46,6 +47,16 @@ export function TiboDetailView({ tibo, prevTibo, nextTibo }: TiboDetailViewProps
           >
             About
           </Link>
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="GitHub repository"
+            title="GitHub repository"
+            className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors"
+          >
+            <GitHubIcon className="h-3.5 w-3.5" />
+          </a>
         </div>
       </header>
 

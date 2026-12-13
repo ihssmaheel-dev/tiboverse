@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TIBOS } from "@/lib/tibos";
+import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
+import { GitHubIcon } from "@/components/GitHubIcon";
 
 export const metadata: Metadata = {
   title: "About",
@@ -19,12 +20,24 @@ export default function AboutPage() {
           <span className="text-xs text-[#737069]">About</span>
         </div>
 
-        <Link
-          href="/"
-          className="bg-[#171614] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] hover:opacity-85 transition-opacity"
-        >
-          Back to Grid
-        </Link>
+        <div className="flex items-center gap-2">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="GitHub repository"
+            title="GitHub repository"
+            className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors"
+          >
+            <GitHubIcon className="h-4 w-4" />
+          </a>
+          <Link
+            href="/"
+            className="bg-[#171614] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] hover:opacity-85 transition-opacity"
+          >
+            Back to Grid
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-xl flex-1 px-5 py-12 sm:py-16">

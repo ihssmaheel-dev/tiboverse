@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, X } from "lucide-react";
+import { ArrowUpRight, Plus, Search, X } from "lucide-react";
 import type { PendingTibo, Tibo } from "@/types/tibo";
-import { TIBOS, formatTiboNumber } from "@/lib/tibos";
+import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
+import { GitHubIcon } from "./GitHubIcon";
 import {
   consumeTiboQuota,
   resetTiboQuota,
@@ -110,6 +111,7 @@ export function TiboverseApp({
     let base = TIBOS;
     if (query.trim()) {
       const q = query.trim().toLowerCase();
+      const qHandle = q.replace(/^@/, "");
       base = base.filter((t) => {
         const num = formatTiboNumber(t.id).toLowerCase();
         return (
@@ -117,7 +119,7 @@ export function TiboverseApp({
           t.slug.toLowerCase().includes(q) ||
           t.description.toLowerCase().includes(q) ||
           t.variationNote.toLowerCase().includes(q) ||
-          (t.contributor?.toLowerCase().includes(q) ?? false) ||
+          (qHandle.length > 0 && (t.contributor?.toLowerCase().includes(qHandle) ?? false)) ||
           num.includes(q)
         );
       });
@@ -367,18 +369,29 @@ export function TiboverseApp({
             </Link>
             <button
               type="button"
+              onClick={handleRandom}
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
+            >
+              <span>Random</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub repository"
+              title="GitHub repository"
+              className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors"
+            >
+              <GitHubIcon className="h-3.5 w-3.5" />
+            </a>
+            <button
+              type="button"
               onClick={() => setAddModalOpen(true)}
               className="inline-flex items-center gap-1 border border-[#171614]/20 bg-[#FCFBF8] px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4] transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Tibo</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleRandom}
-              className="bg-[#171614] px-3 sm:px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] hover:opacity-85 transition-opacity cursor-pointer"
-            >
-              Random ↗
             </button>
 
             <div className="hidden lg:flex items-center border border-[#171614]/15 bg-[#EFECE5] text-xs text-[#6B675F]">
@@ -579,6 +592,16 @@ export function TiboverseApp({
             <Link href="/about" className="hover:text-[#171614] transition-colors">
               About
             </Link>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub repository"
+              className="inline-flex items-center gap-1 hover:text-[#171614] transition-colors"
+            >
+              <GitHubIcon className="h-3.5 w-3.5" />
+              <span>GitHub</span>
+            </a>
           </div>
         </div>
       </footer>
