@@ -144,13 +144,77 @@ export async function releaseInFlightLock(key: string): Promise<void> {
   }
 }
 
+const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function getExpectedTurnstileHostnames(requestHostname?: string): Set<string> {
+  const isProd = process.env.NODE_ENV === "production";
+  const allowlist = new Set<string>();
+
+  const configured = process.env.TURNSTILE_HOSTNAMES?.trim();
+  if (configured) {
+    for (const raw of configured.split(",")) {
+      const host = raw.trim().toLowerCase().split(":")[0];
+      if (host && (!isProd || !LOCAL_DEV_HOSTS.has(host))) {
+        allowlist.add(host);
+      }
+    }
+    return allowlist;
+  }
+
+  for (const envUrl of [process.env.NEXT_PUBLIC_SITE_URL]) {
+    if (!envUrl) continue;
+    try {
+      const host = new URL(envUrl.trim()).hostname.toLowerCase();
+      if (host && (!isProd || !LOCAL_DEV_HOSTS.has(host))) {
+        allowlist.add(host);
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  for (const vercelHost of [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+  ]) {
+    const host = vercelHost?.trim().toLowerCase().split(":")[0];
+    if (host && (!isProd || !LOCAL_DEV_HOSTS.has(host))) {
+      allowlist.add(host);
+    }
+  }
+
+  if (!isProd && requestHostname) {
+    const cleaned = requestHostname.trim().toLowerCase().split(":")[0];
+    if (cleaned) allowlist.add(cleaned);
+  }
+
+  return allowlist;
+}
+
 export async function verifyTurnstileToken(
   token: string | null,
-  ip: string
+  ip: string,
+  expectedAction = "submit_tibo",
+  requestHostname?: string
 ): Promise<boolean> {
-  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const secret =
+    process.env.TURNSTILE_SECRET_KEY?.trim() ||
+    process.env.TURNSTILE_SECRET?.trim();
   if (!secret) return true;
-  if (!token || token.length > 2048) return false;
+  if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+    return false;
+  }
+
+  const isDummySecret =
+    process.env.NODE_ENV !== "production" && secret.startsWith("1x0000");
+  const expectedHostnames = getExpectedTurnstileHostnames(requestHostname);
+  if (!isDummySecret && expectedHostnames.size === 0) {
+    console.error(
+      "turnstile: No allowed production hostnames configured (set TURNSTILE_HOSTNAMES or NEXT_PUBLIC_SITE_URL)."
+    );
+    return false;
+  }
 
   try {
     const body = new URLSearchParams();
@@ -164,14 +228,25 @@ export async function verifyTurnstileToken(
       "https://challenges.cloudflare.com/turnstile/v0/siteverify",
       {
         method: "POST",
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(10_000),
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
       }
     );
     if (!res.ok) return false;
-    const data = (await res.json()) as { success?: boolean };
-    return Boolean(data.success);
+    const data = (await res.json()) as {
+      success?: boolean;
+      action?: string;
+      hostname?: string;
+    };
+    if (data.success !== true) return false;
+    if (isDummySecret) return true;
+
+    const hostnameOk =
+      typeof data.hostname === "string" &&
+      expectedHostnames.has(data.hostname.toLowerCase());
+    const actionOk = data.action === expectedAction;
+    return hostnameOk && actionOk;
   } catch {
     return false;
   }

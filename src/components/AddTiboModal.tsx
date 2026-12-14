@@ -28,16 +28,67 @@ declare global {
         el: HTMLElement,
         opts: {
           sitekey: string;
+          action?: string;
           theme?: "light" | "dark" | "auto";
           callback: (token: string) => void;
           "expired-callback"?: () => void;
-          "error-callback"?: () => void;
+          "error-callback"?: (errorCode?: string) => void;
         }
       ) => string;
       reset: (widgetId: string) => void;
       remove: (widgetId: string) => void;
     };
   }
+}
+
+let turnstileScriptPromise: Promise<void> | null = null;
+
+function loadTurnstileScript(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Turnstile requires browser context."));
+  }
+  if (window.turnstile) {
+    return Promise.resolve();
+  }
+  if (turnstileScriptPromise) {
+    return turnstileScriptPromise;
+  }
+
+  turnstileScriptPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
+    );
+    if (existing) {
+      if (window.turnstile) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => {
+          turnstileScriptPromise = null;
+          reject(new Error("Could not load Cloudflare Turnstile."));
+        },
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      turnstileScriptPromise = null;
+      reject(new Error("Could not load Cloudflare Turnstile."));
+    };
+    document.head.appendChild(script);
+  });
+
+  return turnstileScriptPromise;
 }
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -116,6 +167,10 @@ export function AddTiboModal({
   const [oauthConfigured, setOauthConfigured] = useState(true);
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileStatus, setTurnstileStatus] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const [name, setName] = useState("");
@@ -168,10 +223,16 @@ export function AddTiboModal({
     };
   }, [open]);
 
-  // Render optional Cloudflare Turnstile widget when configured and user is signed in
+  // Render Cloudflare Turnstile widget explicitly when configured and user is signed in
   useEffect(() => {
     if (!open || !user || submittedPr || !turnstileSiteKey) return;
     let cancelled = false;
+
+    const resetErrorState = () => {
+      setTurnstileStatus("loading");
+      setTurnstileError(null);
+      setTurnstileToken(null);
+    };
 
     const mountWidget = () => {
       if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
@@ -179,36 +240,53 @@ export function AddTiboModal({
         window.turnstile.remove(turnstileWidgetIdRef.current);
         turnstileWidgetIdRef.current = null;
       }
+      turnstileContainerRef.current.innerHTML = "";
       turnstileWidgetIdRef.current = window.turnstile.render(
         turnstileContainerRef.current,
         {
           sitekey: turnstileSiteKey,
+          action: "submit_tibo",
           theme: "light",
-          callback: (token) => setTurnstileToken(token),
-          "expired-callback": () => setTurnstileToken(null),
-          "error-callback": () => setTurnstileToken(null),
+          callback: (token) => {
+            if (cancelled) return;
+            setTurnstileToken(token);
+            setTurnstileStatus("ready");
+            setTurnstileError(null);
+          },
+          "expired-callback": () => {
+            if (cancelled) return;
+            setTurnstileToken(null);
+          },
+          "error-callback": (code) => {
+            if (cancelled) return;
+            setTurnstileToken(null);
+            setTurnstileStatus("error");
+            setTurnstileError(
+              code
+                ? `Verification failed (${code}). Ensure this domain is allowed in Turnstile.`
+                : "Verification failed to initialize for this domain."
+            );
+          },
         }
       );
+      setTurnstileStatus("ready");
     };
 
-    if (window.turnstile) {
-      mountWidget();
-    } else {
-      const existingScript = document.querySelector<HTMLScriptElement>(
-        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
-      );
-      if (existingScript) {
-        existingScript.addEventListener("load", mountWidget);
-      } else {
-        const script = document.createElement("script");
-        script.src =
-          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        script.async = true;
-        script.defer = true;
-        script.onload = mountWidget;
-        document.head.appendChild(script);
-      }
-    }
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) resetErrorState();
+        return loadTurnstileScript();
+      })
+      .then(() => {
+        if (!cancelled) mountWidget();
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setTurnstileStatus("error");
+        setTurnstileError(
+          err instanceof Error ? err.message : "Could not load Turnstile widget."
+        );
+      });
 
     return () => {
       cancelled = true;
@@ -339,6 +417,10 @@ export function AddTiboModal({
       onSubmitted(pending);
     } catch {
       setError("Network error while submitting.");
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+        setTurnstileToken(null);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -618,10 +700,22 @@ export function AddTiboModal({
                   </div>
 
                   {turnstileSiteKey && (
-                    <div
-                      ref={turnstileContainerRef}
-                      className="flex min-h-[65px] items-center justify-center border border-[#171614]/10 bg-[#F4F1EA] p-2"
-                    />
+                    <div className="border border-[#171614]/10 bg-[#F4F1EA] p-2">
+                      <div
+                        ref={turnstileContainerRef}
+                        className="flex min-h-[65px] items-center justify-center"
+                      />
+                      {turnstileStatus === "loading" && !turnstileError && (
+                        <p className="mt-1 text-center text-[11px] text-[#737069]">
+                          Loading verification...
+                        </p>
+                      )}
+                      {turnstileError && (
+                        <p className="mt-1 text-center text-[11px] text-red-900">
+                          {turnstileError}
+                        </p>
+                      )}
+                    </div>
                   )}
 
                   {error && (

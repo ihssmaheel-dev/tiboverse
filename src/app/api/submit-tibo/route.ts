@@ -120,7 +120,14 @@ export async function POST(request: NextRequest) {
       typeof turnstileField === "string"
         ? turnstileField
         : request.headers.get("x-turnstile-token");
-    if (!(await verifyTurnstileToken(turnstileToken, ip))) {
+    if (
+      !(await verifyTurnstileToken(
+        turnstileToken,
+        ip,
+        "submit_tibo",
+        request.nextUrl.hostname
+      ))
+    ) {
       return noStoreError("Verification check failed. Please try again.", 400);
     }
 
