@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ContributorAvatar } from "@/components/ContributorAvatar";
 import { GalleryImage } from "@/components/GalleryImage";
 import { MobileNavMenu } from "@/components/MobileNavMenu";
@@ -113,14 +112,7 @@ export default function AboutPage() {
         </nav>
       </header>
 
-      <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-        <Breadcrumbs
-          items={[
-            { label: "All Tibos", href: "/" },
-            { label: "About" },
-          ]}
-          className="mb-6"
-        />
+      <main className="w-full flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {/* Hero: Polaroid Specimen + Editorial Intro */}
         <section className="grid items-center gap-8 md:grid-cols-[288px_1fr] lg:grid-cols-[320px_1fr] lg:gap-12">
           {/* Polaroid Reference Card */}

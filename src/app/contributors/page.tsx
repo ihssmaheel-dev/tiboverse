@@ -7,7 +7,6 @@ import {
   getContributorsSummary,
 } from "@/lib/tibos";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ContributorAvatar } from "@/components/ContributorAvatar";
 import { ContributorsPendingStrip } from "@/components/ContributorsPendingStrip";
 import { GalleryImage } from "@/components/GalleryImage";
@@ -82,14 +81,7 @@ export default function ContributorsPage() {
         </nav>
       </header>
 
-      <main className="w-full flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-        <Breadcrumbs
-          items={[
-            { label: "All Tibos", href: "/" },
-            { label: "Contributors" },
-          ]}
-          className="mb-3"
-        />
+      <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {/* Compact Title Bar */}
         <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#171614]/10 pb-3.5">
           <div className="flex items-baseline gap-3">
