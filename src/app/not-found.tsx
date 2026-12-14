@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-        <Link href="/" className="text-[17px] font-semibold tracking-[-0.025em]">
-          tiboverse.
+        <Link href="/" className="hover:opacity-85 transition-opacity">
+          <BrandLogo />
         </Link>
         <Link
           href="/"

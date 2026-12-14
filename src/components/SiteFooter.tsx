@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
+import { BrandLogo } from "./BrandLogo";
 import { GitHubIcon } from "./GitHubIcon";
 
 interface SiteFooterProps {
@@ -21,12 +22,9 @@ export function SiteFooter({
     <footer className="border-t border-[#171614]/12 bg-[#EFECE5]/55 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-baseline gap-2.5">
-            <Link
-              href="/"
-              className="text-[15px] font-semibold tracking-[-0.025em] text-[#171614]"
-            >
-              tiboverse.
+          <div className="flex items-center gap-2.5">
+            <Link href="/" className="hover:opacity-85 transition-opacity">
+              <BrandLogo size="sm" />
             </Link>
             <span className="font-mono text-[11px] text-[#737069] tabular-nums">
               {TIBOS.length} {TIBOS.length === 1 ? "Tibo" : "Tibos"}

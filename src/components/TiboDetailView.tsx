@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Tibo } from "@/types/tibo";
 import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
 import { saveDiscoveredSlug, updateTiboFavicon } from "@/lib/storage";
+import { BrandLogo } from "./BrandLogo";
 import { GitHubIcon } from "./GitHubIcon";
 import { SiteFooter } from "./SiteFooter";
 import { TiboCard } from "./TiboCard";
@@ -26,9 +27,9 @@ export function TiboDetailView({ tibo, prevTibo, nextTibo }: TiboDetailViewProps
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-        <div className="flex items-baseline gap-3">
-          <Link href="/" className="text-[17px] font-semibold tracking-[-0.025em]">
-            tiboverse.
+        <div className="flex items-center gap-3">
+          <Link href="/" className="hover:opacity-85 transition-opacity">
+            <BrandLogo />
           </Link>
           <span className="font-mono text-xs text-[#737069] tabular-nums">
             {formatTiboNumber(tibo.id)}

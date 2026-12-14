@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Link2, X } from "lucide-react";
 import type { Tibo } from "@/types/tibo";
 import { formatTiboNumber, isValidGitHubHandle } from "@/lib/tibos";
+import { GalleryImage } from "./GalleryImage";
 
 interface TiboCardProps {
   tibo: Tibo;
@@ -81,14 +82,11 @@ export function TiboCard({
     >
       {/* Left: Compact Crisp Square Portrait */}
       <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:aspect-auto md:h-full md:border-b-0 md:border-r">
-        <motion.img
+        <GalleryImage
           key={tibo.slug}
           src={tibo.image}
           alt={tibo.name}
-          initial={{ opacity: 0.65, scale: 0.985 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="block h-full w-full object-cover"
+          loading="eager"
         />
       </div>
 

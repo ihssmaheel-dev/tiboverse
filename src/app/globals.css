@@ -70,3 +70,31 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes tibo-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tibo-shimmer {
+  background-color: #e8e4da;
+  background-image: linear-gradient(
+    110deg,
+    #e8e4da 25%,
+    #f2efe7 45%,
+    #e8e4da 65%
+  );
+  background-size: 200% 100%;
+  animation: tibo-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tibo-shimmer {
+    animation: none;
+    background-image: none;
+  }
+}

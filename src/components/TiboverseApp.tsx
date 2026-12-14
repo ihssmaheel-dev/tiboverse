@@ -11,6 +11,8 @@ import {
   formatTiboNumber,
   isValidGitHubHandle,
 } from "@/lib/tibos";
+import { BrandLogo } from "./BrandLogo";
+import { GalleryImage } from "./GalleryImage";
 import { GitHubIcon } from "./GitHubIcon";
 import {
   saveDiscoveredSlug,
@@ -28,14 +30,20 @@ interface TiboverseAppProps {
   initialAuthError?: string | null;
 }
 
-function TiboSilhouette({ muted = false }: { muted?: boolean }) {
+function TiboSilhouette({
+  muted = false,
+  eager = false,
+}: {
+  muted?: boolean;
+  eager?: boolean;
+}) {
   return (
-    <img
+    <GalleryImage
       src="/silhouette.webp"
       alt=""
-      aria-hidden="true"
-      loading="lazy"
-      className={`h-full w-full object-cover ${muted ? "opacity-75" : ""}`}
+      ariaHidden
+      loading={eager ? "eager" : "lazy"}
+      className={muted ? "opacity-75" : ""}
     />
   );
 }
@@ -284,13 +292,13 @@ export function TiboverseApp({
       {/* Clean Single-Row Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-[#171614]/10 bg-[#F7F5F0]/95 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-baseline gap-3">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleResetHome}
-              className="text-[17px] font-semibold tracking-[-0.025em] text-[#171614] cursor-pointer"
+              className="hover:opacity-85 transition-opacity cursor-pointer"
             >
-              tiboverse.
+              <BrandLogo />
             </button>
             <span className="hidden sm:inline text-xs text-[#737069] tabular-nums">
               {totalCount} {totalCount === 1 ? "Tibo" : "Tibos"}
@@ -521,22 +529,18 @@ export function TiboverseApp({
               <motion.button
                 key={tibo.slug}
                 layout="position"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
                 transition={{
-                  duration: 0.22,
-                  delay: Math.min(index * 0.015, 0.24),
-                  ease: [0.22, 1, 0.36, 1],
+                  layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
                 }}
                 type="button"
                 onClick={() => handleOpenTibo(tibo)}
-                className="group relative aspect-square w-full overflow-hidden bg-[#EFECE5] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
+                className="group relative aspect-square w-full overflow-hidden bg-[#E8E4DA] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
               >
-                <img
+                <GalleryImage
                   src={tibo.image}
                   alt={findPrimeActive ? "Tibo variation" : tibo.name}
                   loading={index < 42 ? "eager" : "lazy"}
-                  className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                  wrapperClassName="transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                 />
                 {!findPrimeActive && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-1 bg-[#171614]/88 px-2 py-1.5 text-[#FCFBF8] opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100">
@@ -579,7 +583,7 @@ export function TiboverseApp({
                 title={titleText}
                 className="group relative aspect-square w-full overflow-hidden bg-[#EAE6DC] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614]"
               >
-                <TiboSilhouette muted />
+                <TiboSilhouette muted eager />
                 <span className="absolute top-1.5 left-1.5 bg-[#171614]/85 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
                   {statusLabel}
                 </span>
@@ -605,7 +609,7 @@ export function TiboverseApp({
                 className="group relative aspect-square w-full overflow-hidden bg-[#EFECE5] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
               >
                 <div className="h-full w-full transition-all duration-200 ease-out group-hover:scale-[1.02] group-hover:opacity-65">
-                  <TiboSilhouette />
+                  <TiboSilhouette eager={idx < 48} />
                 </div>
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 ease-out group-hover:opacity-100">
                   <span className="inline-flex scale-95 items-center gap-1 bg-[#171614] px-2 py-1 text-[11px] font-medium text-[#FAF8F4] transition-transform duration-200 ease-out group-hover:scale-100">

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
+import { BrandLogo } from "@/components/BrandLogo";
+import { GalleryImage } from "@/components/GalleryImage";
 import { GitHubIcon } from "@/components/GitHubIcon";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -57,9 +59,9 @@ export default function AboutPage() {
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
       {/* Sticky Header matching Homepage */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-        <div className="flex items-baseline gap-3">
-          <Link href="/" className="text-[17px] font-semibold tracking-[-0.025em]">
-            tiboverse.
+        <div className="flex items-center gap-3">
+          <Link href="/" className="hover:opacity-85 transition-opacity">
+            <BrandLogo />
           </Link>
           <span className="hidden sm:inline text-xs text-[#737069] tabular-nums">
             {TIBOS.length} {TIBOS.length === 1 ? "Tibo" : "Tibos"}
@@ -97,10 +99,9 @@ export default function AboutPage() {
         {/* Top Specimen Block */}
         <section className="border border-[#171614]/14 bg-[#FAF8F4] md:grid md:grid-cols-[288px_1fr]">
           <div className="aspect-square w-full overflow-hidden border-b border-[#171614]/10 bg-[#EFECE5] md:aspect-auto md:h-full md:border-r md:border-b-0">
-            <img
+            <GalleryImage
               src="/tibos/prime.webp"
               alt="Tibo Prime — Original photograph"
-              className="h-full w-full object-cover"
             />
           </div>
 
