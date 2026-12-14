@@ -30,6 +30,11 @@ export function isValidGitHubHandle(handle: string): boolean {
   return GITHUB_HANDLE_RE.test(handle);
 }
 
+export function getGitHubAvatarUrl(handle: string, size = 96): string {
+  const safeSize = Math.max(32, Math.min(256, Math.round(size)));
+  return `https://avatars.githubusercontent.com/${encodeURIComponent(handle)}?s=${safeSize}`;
+}
+
 export function formatTiboNumber(id: number): string {
   return `#${String(id).padStart(3, "0")}`;
 }
@@ -49,6 +54,104 @@ export function formatTiboDate(createdAt?: string): string | null {
   }).format(new Date(ts));
 }
 
+export const RESERVED_SLUGS = new Set([
+  "admin",
+  "api",
+  "about",
+  "auth",
+  "contributors",
+  "favicon",
+  "icon",
+  "index",
+  "login",
+  "logout",
+  "new",
+  "null",
+  "opengraph-image",
+  "pending",
+  "public",
+  "robots",
+  "sitemap",
+  "tibo",
+  "tibos",
+  "undefined",
+]);
+
+export function slugifyTiboName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+/** Normalize Tibo display name for duplicate/confusable checks */
+export function normalizeTiboNameKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 export function getTiboBySlug(slug: string): Tibo | undefined {
   return TIBOS.find((t) => t.slug === slug);
+}
+
+/** Extract UTC calendar date key (YYYY-MM-DD) from a Tibo createdAt value */
+export function getTiboDateKey(createdAt?: string): string | null {
+  if (!createdAt) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(createdAt)) {
+    return createdAt;
+  }
+  const ts = Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return null;
+  return new Date(ts).toISOString().slice(0, 10);
+}
+
+/** True for every Tibo added on the specified UTC calendar day (any count per day) */
+export function isTiboAddedToday(
+  createdAt?: string,
+  todayKey: string | null = new Date().toISOString().slice(0, 10)
+): boolean {
+  if (!todayKey) return false;
+  return getTiboDateKey(createdAt) === todayKey;
+}
+
+export interface ContributorSummary {
+  handle: string;
+  count: number;
+  tibos: Tibo[];
+  latestTibo: Tibo;
+}
+
+export function getContributorsSummary(tibos: Tibo[] = TIBOS): ContributorSummary[] {
+  const byHandle = new Map<string, Tibo[]>();
+  for (const tibo of tibos) {
+    const handle = tibo.contributor?.trim();
+    if (!handle || !isValidGitHubHandle(handle)) continue;
+    const list = byHandle.get(handle) ?? [];
+    list.push(tibo);
+    byHandle.set(handle, list);
+  }
+
+  return Array.from(byHandle.entries())
+    .map(([handle, list]) => {
+      const sorted = [...list].sort((a, b) => a.id - b.id);
+      return {
+        handle,
+        count: sorted.length,
+        tibos: sorted,
+        latestTibo: sorted[sorted.length - 1],
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.tibos[0].id - b.tibos[0].id);
+}
+
+export function buildShareOnXUrl(tibo: Pick<Tibo, "id" | "name" | "slug">, origin?: string): string {
+  const base = origin || getPublicSiteOrigin();
+  const tiboUrl = `${base.replace(/\/+$/, "")}/tibo/${tibo.slug}`;
+  const text = `${formatTiboNumber(tibo.id)} ${tibo.name} in the tiboverse.`;
+  return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(tiboUrl)}`;
 }

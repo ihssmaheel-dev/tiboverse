@@ -1,9 +1,15 @@
+<div align="center">
+
+<img src="public/tibos/prime.webp" alt="Tibo Prime" width="180" />
+
 # tiboverse.
 
 **One Tibo. Infinite possibilities.**  
 An unofficial, community-built internet experiment exploring variations of a single photograph.
 
 Live site: **[tiboverse.vercel.app](https://tiboverse.vercel.app)**
+
+</div>
 
 ---
 

@@ -1,7 +1,17 @@
 import type { NextRequest } from "next/server";
-import { isValidGitHubHandle } from "@/lib/tibos";
+import {
+  RESERVED_SLUGS,
+  isValidGitHubHandle,
+  normalizeTiboNameKey,
+  slugifyTiboName,
+} from "@/lib/tibos";
 
-export { isValidGitHubHandle };
+export {
+  RESERVED_SLUGS,
+  isValidGitHubHandle,
+  normalizeTiboNameKey,
+  slugifyTiboName,
+};
 
 export interface RepoConfig {
   owner: string;
@@ -11,28 +21,6 @@ export interface RepoConfig {
 }
 
 const REPO_SEGMENT_RE = /^[a-zA-Z0-9._-]+$/;
-
-export const RESERVED_SLUGS = new Set([
-  "admin",
-  "api",
-  "about",
-  "auth",
-  "favicon",
-  "icon",
-  "index",
-  "login",
-  "logout",
-  "new",
-  "null",
-  "opengraph-image",
-  "pending",
-  "public",
-  "robots",
-  "sitemap",
-  "tibo",
-  "tibos",
-  "undefined",
-]);
 
 function getConfiguredSiteUrl(): URL | null {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -144,24 +132,6 @@ export async function githubApi<T>(
   } catch {
     return { ok: false, status: 502, data: {} as T };
   }
-}
-
-export function slugifyTiboName(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
-
-/** Normalize Tibo display name for duplicate/confusable checks */
-export function normalizeTiboNameKey(name: string): string {
-  return name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
 }
 
 /** Strip control chars, bidi overrides, zero-width chars, angle brackets, and collapse whitespace */

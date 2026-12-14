@@ -111,7 +111,7 @@ export function SlideToSubmit({
   const label = submitting
     ? "Opening PR..."
     : !ready
-      ? "Complete * fields to slide"
+      ? "Fill required fields to slide"
       : thresholdReached
         ? "Release to open PR"
         : "Slide to submit for approval";
@@ -134,7 +134,7 @@ export function SlideToSubmit({
       onPointerUp={finishDrag}
       onPointerCancel={finishDrag}
       onKeyDown={handleKeyDown}
-      className={`relative h-10 flex-1 overflow-hidden border select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] ${
+      className={`relative h-10 flex-1 overflow-hidden rounded-[2px] border select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] ${
         submitting
           ? "border-[#171614] bg-[#171614] cursor-wait"
           : ready
@@ -171,12 +171,12 @@ export function SlideToSubmit({
         </div>
       )}
 
-      {/* Draggable 0px square handle */}
+      {/* Draggable 2px chamfer handle */}
       {!submitting && (
         <div
           aria-hidden="true"
           style={{ left: thumbLeft, width: `${THUMB_WIDTH}px` }}
-          className={`pointer-events-none absolute top-0 bottom-0 flex items-center justify-center text-[#FAF8F4] ${
+          className={`pointer-events-none absolute top-0 bottom-0 flex items-center justify-center rounded-[2px] text-[#FAF8F4] ${
             ready ? "bg-[#171614]" : "bg-[#171614]/35"
           } ${dragging ? "transition-none" : "transition-[left] duration-200 ease-out"}`}
         >

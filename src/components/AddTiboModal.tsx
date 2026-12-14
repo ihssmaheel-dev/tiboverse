@@ -1,11 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, CheckCircle2, ImagePlus, LogOut, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  LogOut,
+  X,
+} from "lucide-react";
 import { GitHubIcon } from "./GitHubIcon";
 import { SlideToSubmit } from "./SlideToSubmit";
 import type { PendingTibo } from "@/types/tibo";
+import {
+  RESERVED_SLUGS,
+  TIBOS,
+  formatTiboNumber,
+  getPublicSiteOrigin,
+  normalizeTiboNameKey,
+  slugifyTiboName,
+} from "@/lib/tibos";
 import { saveLocalPendingTibo } from "@/lib/storage";
 import { useModalBehavior } from "@/lib/useModalBehavior";
 
@@ -18,6 +35,7 @@ interface AddTiboModalProps {
   open: boolean;
   onClose: () => void;
   onSubmitted: (item: PendingTibo) => void;
+  pendingTibos?: PendingTibo[];
   authError?: string | null;
 }
 
@@ -161,6 +179,7 @@ export function AddTiboModal({
   open,
   onClose,
   onSubmitted,
+  pendingTibos = [],
   authError,
 }: AddTiboModalProps) {
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -177,6 +196,7 @@ export function AddTiboModal({
   const [description, setDescription] = useState("");
   const [imageBlob, setImageBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [showAlignGuide, setShowAlignGuide] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -340,14 +360,45 @@ export function AddTiboModal({
     setTurnstileToken(null);
   };
 
+  const duplicateReason = useMemo(() => {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) return null;
+    const candidateSlug = slugifyTiboName(trimmed);
+    const candidateKey = normalizeTiboNameKey(trimmed);
+    if (!candidateSlug || !candidateKey) {
+      return "Use letters or numbers in the name.";
+    }
+    if (RESERVED_SLUGS.has(candidateSlug)) {
+      return "This name is reserved. Please pick another.";
+    }
+    const existingLive = TIBOS.find(
+      (t) => t.slug === candidateSlug || normalizeTiboNameKey(t.name) === candidateKey
+    );
+    if (existingLive) {
+      return `${existingLive.name} (${formatTiboNumber(existingLive.id)}) already exists.`;
+    }
+    const existingPending = pendingTibos.find(
+      (p) => p.slug === candidateSlug || normalizeTiboNameKey(p.name) === candidateKey
+    );
+    if (existingPending) {
+      return `"${existingPending.name}" is already submitted and waiting for approval.`;
+    }
+    return null;
+  }, [name, pendingTibos]);
+
   const isFormReady =
     Boolean(imageBlob) &&
     name.trim().length >= 2 &&
+    !duplicateReason &&
     description.trim().length >= 4 &&
     (!turnstileSiteKey || Boolean(turnstileToken));
 
   const validateBeforeSubmit = (): boolean => {
     if (formRef.current && !formRef.current.reportValidity()) {
+      return false;
+    }
+    if (duplicateReason) {
+      setError(duplicateReason);
       return false;
     }
     if (!imageBlob) {
@@ -436,7 +487,7 @@ export function AddTiboModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
           onClick={handleSafeClose}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171614]/55 p-4 backdrop-blur-[4px]"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171614]/55 p-2.5 backdrop-blur-[4px] sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Add Tibo"
@@ -450,10 +501,10 @@ export function AddTiboModal({
             exit={{ scale: 0.98, y: 4 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="my-auto w-full max-w-[540px] border border-[#171614]/15 bg-[#FAF8F4] text-[#171614] shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)] outline-none"
+            className="my-auto w-full max-w-[540px] rounded-[2px] border border-[#171614]/15 bg-[#FAF8F4] text-[#171614] shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)] outline-none"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#171614]/10 px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-[#171614]/10 px-4 py-3 sm:px-5 sm:py-3.5">
               <div>
                 <h2 className="font-display text-[15px] font-semibold tracking-tight">Add a Tibo</h2>
                 <p className="text-[11.5px] text-[#737069]">
@@ -465,16 +516,16 @@ export function AddTiboModal({
                 onClick={handleSafeClose}
                 disabled={submitting}
                 aria-label="Close Add Tibo"
-                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] disabled:opacity-40 transition-colors cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] disabled:opacity-40 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               {authError && (
-                <div className="mb-4 border border-[#171614]/20 bg-[#EFECE4] px-3 py-2 text-xs text-[#171614]">
+                <div className="mb-4 rounded-[2px] border border-[#171614]/20 bg-[#EFECE4] px-3 py-2 text-xs text-[#171614]">
                   {AUTH_ERROR_MESSAGES[authError] ??
                     "GitHub sign-in did not complete. Please try again."}
                 </div>
@@ -486,7 +537,7 @@ export function AddTiboModal({
                 </div>
               ) : !user ? (
                 <div className="space-y-4 py-4 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center border border-[#171614]/12 bg-[#EFECE4]">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[2px] border border-[#171614]/12 bg-[#EFECE4]">
                     <GitHubIcon className="h-6 w-6 text-[#171614]" />
                   </div>
                   <div>
@@ -502,13 +553,13 @@ export function AddTiboModal({
                     {oauthConfigured ? (
                       <a
                         href="/api/auth/github"
-                        className="inline-flex h-9 items-center gap-2 bg-[#171614] px-5 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity"
+                        className="inline-flex h-9 items-center gap-2 rounded-[2px] bg-[#171614] px-5 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity"
                       >
                         <GitHubIcon className="h-3.5 w-3.5" />
                         Continue with GitHub
                       </a>
                     ) : (
-                      <p className="border border-[#171614]/12 bg-[#EFECE4] p-3 text-left font-mono text-[11px] text-[#5B5852]">
+                      <p className="rounded-[2px] border border-[#171614]/12 bg-[#EFECE4] p-3 text-left font-mono text-[11px] text-[#5B5852]">
                         Set <code>GITHUB_CLIENT_ID</code>, <code>GITHUB_CLIENT_SECRET</code>,{" "}
                         <code>SESSION_SECRET</code>, <code>GITHUB_REPO</code>, and{" "}
                         <code>GITHUB_REPO_TOKEN</code> in <code>.env.local</code> to enable live PR submissions.
@@ -518,7 +569,7 @@ export function AddTiboModal({
                 </div>
               ) : submittedPr ? (
                 <div className="space-y-4 py-4 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center bg-[#171614] text-[#FAF8F4]">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[2px] bg-[#171614] text-[#FAF8F4]">
                     <CheckCircle2 className="h-6 w-6" />
                   </div>
                   <div>
@@ -530,25 +581,36 @@ export function AddTiboModal({
                       was submitted as a Pull Request by @{submittedPr.contributor}.
                     </p>
                   </div>
-                  <div className="flex items-center justify-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                     {submittedPr.prUrl.startsWith("https://github.com/") && (
                       <a
                         href={submittedPr.prUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium hover:border-[#171614] hover:bg-[#EFECE5] transition-colors"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium hover:border-[#171614] hover:bg-[#EFECE5] transition-colors"
                       >
                         View PR
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     )}
+                    <a
+                      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+                        `Just submitted "${submittedPr.name}" to the tiboverse.`
+                      )}&url=${encodeURIComponent(getPublicSiteOrigin())}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium hover:border-[#171614] hover:bg-[#EFECE5] transition-colors"
+                    >
+                      Share on X
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
                         resetForm();
                         onClose();
                       }}
-                      className="inline-flex h-9 items-center bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity cursor-pointer"
+                      className="inline-flex h-9 items-center rounded-[2px] bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity cursor-pointer"
                     >
                       Done
                     </button>
@@ -563,13 +625,13 @@ export function AddTiboModal({
                   className="space-y-4"
                 >
                   {/* Signed-in user bar */}
-                  <div className="flex items-center justify-between border border-[#171614]/10 bg-[#F4F1EA] px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between rounded-[2px] border border-[#171614]/10 bg-[#F4F1EA] px-3 py-2 text-xs">
                     <div className="flex items-center gap-2">
                       {user.avatarUrl && (
                         <img
                           src={user.avatarUrl}
                           alt={user.login}
-                          className="h-5 w-5 object-cover"
+                          className="h-5 w-5 rounded-[2px] object-cover"
                         />
                       )}
                       <span>
@@ -580,7 +642,7 @@ export function AddTiboModal({
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="inline-flex items-center gap-1 text-[#737069] hover:text-[#171614] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-[#737069] hover:text-[#171614] cursor-pointer"
                     >
                       <LogOut className="h-3 w-3" />
                       Sign out
@@ -590,10 +652,21 @@ export function AddTiboModal({
                   {/* Side-by-side Reference & Upload */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <p className="mb-1.5 text-[11px] font-medium text-[#737069]">
-                        Reference (match pose &amp; wall)
-                      </p>
-                      <div className="aspect-square w-full overflow-hidden border border-[#171614]/12 bg-[#EFECE4]">
+                      <div className="mb-1.5 flex items-center justify-between gap-1">
+                        <p className="text-[11px] font-medium text-[#737069]">
+                          Reference (pose &amp; wall)
+                        </p>
+                        <a
+                          href="/tibos/prime.webp"
+                          download="tibo-prime-reference.webp"
+                          title="Download reference portrait"
+                          className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-[10.5px] font-medium text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>Save ref</span>
+                        </a>
+                      </div>
+                      <div className="aspect-square w-full overflow-hidden rounded-[2px] border border-[#171614]/12 bg-[#EFECE4]">
                         <img
                           src="/tibos/prime.webp"
                           alt="Tibo Prime reference"
@@ -603,21 +676,52 @@ export function AddTiboModal({
                     </div>
 
                     <div>
-                      <p className="mb-1.5 text-[11px] font-medium text-[#737069]">
-                        Your Tibo (1:1 auto-crop)
-                        <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
-                      </p>
+                      <div className="mb-1.5 flex items-center justify-between gap-1">
+                        <p className="text-[11px] font-medium text-[#737069]">
+                          Your Tibo (1:1)
+                          <span className="text-[#B91C1C]" aria-hidden="true"> *</span>
+                        </p>
+                        {previewUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setShowAlignGuide((g) => !g)}
+                            title="Toggle pose alignment overlay"
+                            className={`inline-flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer ${
+                              showAlignGuide
+                                ? "bg-[#171614] text-[#FAF8F4]"
+                                : "text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614]"
+                            }`}
+                          >
+                            {showAlignGuide ? (
+                              <Eye className="h-3 w-3" />
+                            ) : (
+                              <EyeOff className="h-3 w-3" />
+                            )}
+                            <span>Guide</span>
+                          </button>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="group relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden border border-dashed border-[#171614]/25 bg-[#EFECE4]/70 text-center hover:border-[#171614] transition-colors cursor-pointer"
+                        className="group relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-[2px] border border-dashed border-[#171614]/25 bg-[#EFECE4]/70 text-center hover:border-[#171614] transition-colors cursor-pointer"
                       >
                         {previewUrl ? (
-                          <img
-                            src={previewUrl}
-                            alt="Uploaded Tibo preview"
-                            className="h-full w-full object-cover"
-                          />
+                          <>
+                            <img
+                              src={previewUrl}
+                              alt="Uploaded Tibo preview"
+                              className="h-full w-full object-cover"
+                            />
+                            {showAlignGuide && (
+                              <img
+                                src="/tibos/prime.webp"
+                                alt=""
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-multiply"
+                              />
+                            )}
+                          </>
                         ) : (
                           <div className="p-3">
                             <ImagePlus className="mx-auto h-5 w-5 text-[#6B675F] group-hover:text-[#171614]" />
@@ -668,8 +772,17 @@ export function AddTiboModal({
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Baldibo"
-                        className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                        className={`mt-1 w-full rounded-[2px] border bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:outline-none ${
+                          duplicateReason
+                            ? "border-[#B91C1C] focus:border-[#B91C1C]"
+                            : "border-[#171614]/15 focus:border-[#171614]"
+                        }`}
                       />
+                      {duplicateReason && (
+                        <span className="mt-1 block text-[11px] text-[#B91C1C]">
+                          {duplicateReason}
+                        </span>
+                      )}
                     </label>
 
                     <label className="block">
@@ -694,13 +807,13 @@ export function AddTiboModal({
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="e.g. Less hair. More compute."
-                        className="mt-1 w-full border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                        className="mt-1 w-full rounded-[2px] border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
                       />
                     </label>
                   </div>
 
                   {turnstileSiteKey && (
-                    <div className="border border-[#171614]/10 bg-[#F4F1EA] p-2">
+                    <div className="overflow-x-auto rounded-[2px] border border-[#171614]/10 bg-[#F4F1EA] p-1.5 sm:p-2">
                       <div
                         ref={turnstileContainerRef}
                         className="flex min-h-[65px] items-center justify-center"
@@ -719,7 +832,7 @@ export function AddTiboModal({
                   )}
 
                   {error && (
-                    <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
+                    <p className="rounded-[2px] border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
                       {error}
                     </p>
                   )}
@@ -729,7 +842,7 @@ export function AddTiboModal({
                       type="button"
                       onClick={handleSafeClose}
                       disabled={submitting}
-                      className="h-10 shrink-0 border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
+                      className="h-10 shrink-0 rounded-[2px] border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
                     >
                       Cancel
                     </button>

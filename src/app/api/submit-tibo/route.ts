@@ -27,8 +27,10 @@ import type { Tibo } from "@/types/tibo";
 const MAX_IMAGE_BYTES = 500 * 1024; // 500 KB upload limit
 const MAX_REQUEST_BYTES = 768 * 1024; // Reject oversized multipart bodies early
 const MAX_OPEN_PRS_PER_USER = 3;
+const MAX_DAILY_SUBMISSIONS_PER_USER = 10;
 const MAX_GLOBAL_OPEN_PRS = 50;
 const MAX_RECENT_REJECTED_PRS = 3;
+const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const COOLDOWN_MS = 45_000;
 const IP_WINDOW_MS = 10 * 60 * 1000;
 const IP_MAX_SUBMISSIONS = 10;
@@ -212,6 +214,10 @@ export async function POST(request: NextRequest) {
     const pendingSlugs = new Set<string>();
     const pendingNameKeys = new Set<string>();
     const userTagLower = `(@${normalizedLogin})`;
+    const nowMs = Date.now();
+    const cutoff24h = nowMs - DAILY_WINDOW_MS;
+    const userRecentCreatedMs: number[] = [];
+    const seenUserPrRefs = new Set<string>();
     let userOpenCount = 0;
     let totalTiboOpenCount = 0;
     let latestUserPrMs = 0;
@@ -232,9 +238,11 @@ export async function POST(request: NextRequest) {
 
       if (pr.title.toLowerCase().endsWith(userTagLower)) {
         userOpenCount += 1;
+        seenUserPrRefs.add(pr.head.ref);
         const createdMs = Date.parse(pr.created_at);
-        if (Number.isFinite(createdMs) && createdMs > latestUserPrMs) {
-          latestUserPrMs = createdMs;
+        if (Number.isFinite(createdMs)) {
+          if (createdMs > latestUserPrMs) latestUserPrMs = createdMs;
+          if (createdMs >= cutoff24h) userRecentCreatedMs.push(createdMs);
         }
       }
     }
@@ -251,40 +259,69 @@ export async function POST(request: NextRequest) {
         429
       );
     }
-    if (latestUserPrMs > 0 && Date.now() - latestUserPrMs < COOLDOWN_MS) {
-      const waitSec = Math.ceil((COOLDOWN_MS - (Date.now() - latestUserPrMs)) / 1000);
+    if (latestUserPrMs > 0 && nowMs - latestUserPrMs < COOLDOWN_MS) {
+      const waitSec = Math.ceil((COOLDOWN_MS - (nowMs - latestUserPrMs)) / 1000);
       return noStoreError(
         `Please wait ${waitSec}s before submitting another Tibo.`,
         429
       );
     }
 
-    // Best-effort check against rapid rejected-PR spam in the past 24 hours
+    // 2. Enforce 10 submissions per 24h per user + check rapid rejected-PR spam
     const closedPrsRes = await githubApi<PrSummary[]>(
-      `/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=30`,
+      `/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
       token
     );
-    if (closedPrsRes.ok && Array.isArray(closedPrsRes.data)) {
-      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-      let rejectedRecent = 0;
-      for (const pr of closedPrsRes.data) {
-        if (
-          pr.merged_at === null &&
-          pr.head?.ref?.startsWith("tibo/") &&
-          pr.title.toLowerCase().endsWith(userTagLower)
-        ) {
-          const ts = Date.parse(pr.updated_at ?? pr.created_at);
-          if (Number.isFinite(ts) && ts >= cutoff) {
-            rejectedRecent += 1;
-          }
+    if (!closedPrsRes.ok || !Array.isArray(closedPrsRes.data)) {
+      console.error("submit-tibo: Failed to query closed PRs:", closedPrsRes.status);
+      return noStoreError("Could not verify daily submission quota. Please try again.", 502);
+    }
+
+    let rejectedRecent = 0;
+    for (const pr of closedPrsRes.data) {
+      const sameOriginBranch =
+        pr.head?.repo?.full_name?.toLowerCase() === expectedRepoFullName;
+      if (
+        !sameOriginBranch ||
+        !pr.head?.ref?.startsWith("tibo/") ||
+        !pr.title.toLowerCase().endsWith(userTagLower)
+      ) {
+        continue;
+      }
+
+      const prRef = pr.head?.ref ?? "";
+      if (seenUserPrRefs.has(prRef)) continue;
+      seenUserPrRefs.add(prRef);
+
+      const createdMs = Date.parse(pr.created_at);
+      if (Number.isFinite(createdMs) && createdMs >= cutoff24h) {
+        userRecentCreatedMs.push(createdMs);
+      }
+
+      if (pr.merged_at === null) {
+        const updatedMs = Date.parse(pr.updated_at ?? pr.created_at);
+        if (Number.isFinite(updatedMs) && updatedMs >= cutoff24h) {
+          rejectedRecent += 1;
         }
       }
-      if (rejectedRecent >= MAX_RECENT_REJECTED_PRS) {
-        return noStoreError(
-          "Your recent submissions were not approved. Please try again tomorrow.",
-          429
-        );
-      }
+    }
+
+    if (rejectedRecent >= MAX_RECENT_REJECTED_PRS) {
+      return noStoreError(
+        "Your recent submissions were not approved. Please try again tomorrow.",
+        429
+      );
+    }
+
+    if (userRecentCreatedMs.length >= MAX_DAILY_SUBMISSIONS_PER_USER) {
+      userRecentCreatedMs.sort((a, b) => b - a);
+      const nthMostRecentMs = userRecentCreatedMs[MAX_DAILY_SUBMISSIONS_PER_USER - 1];
+      const remainingMs = Math.max(60_000, nthMostRecentMs + DAILY_WINDOW_MS - nowMs);
+      const remainingHours = Math.ceil(remainingMs / (60 * 60 * 1000));
+      return noStoreError(
+        `Daily limit reached (${MAX_DAILY_SUBMISSIONS_PER_USER} submissions per 24 hours). Try again in ~${remainingHours}h.`,
+        429
+      );
     }
 
     // 2. Fetch base branch SHA

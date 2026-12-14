@@ -5,12 +5,14 @@ import { BrandLogo } from "./BrandLogo";
 interface SiteFooterProps {
   onAddTibo?: () => void;
   showHomeLink?: boolean;
+  showContributorsLink?: boolean;
   showAboutLink?: boolean;
 }
 
 export function SiteFooter({
   onAddTibo,
   showHomeLink = true,
+  showContributorsLink = true,
   showAboutLink = true,
 }: SiteFooterProps) {
   const linkClass =
@@ -44,6 +46,11 @@ export function SiteFooter({
           {showHomeLink && (
             <Link href="/" className={linkClass}>
               All Tibos
+            </Link>
+          )}
+          {showContributorsLink && (
+            <Link href="/contributors" className={linkClass}>
+              Contributors
             </Link>
           )}
           {onAddTibo ? (

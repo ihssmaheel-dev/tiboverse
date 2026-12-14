@@ -12,6 +12,8 @@ interface TiboModalProps {
   nextImage?: string;
   currentIndex?: number;
   totalCount?: number;
+  isToday?: boolean;
+  onFilterContributor?: (handle: string) => void;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -23,11 +25,14 @@ export function TiboModal({
   nextImage,
   currentIndex,
   totalCount,
+  isToday = false,
+  onFilterContributor,
   onClose,
   onPrev,
   onNext,
 }: TiboModalProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   useModalBehavior(Boolean(tibo), frameRef, onClose);
 
   useEffect(() => {
@@ -75,12 +80,30 @@ export function TiboModal({
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.98, y: 4 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              const t = e.changedTouches[0];
+              if (!start || !t) return;
+              const dx = t.clientX - start.x;
+              const dy = t.clientY - start.y;
+              if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+                if (dx < 0) onNext();
+                else onPrev();
+              }
+            }}
             className="my-auto outline-none"
           >
             <TiboCard
               tibo={tibo}
               currentIndex={currentIndex}
               totalCount={totalCount}
+              isToday={isToday}
+              onFilterContributor={onFilterContributor}
               onPrev={onPrev}
               onNext={onNext}
               onClose={onClose}

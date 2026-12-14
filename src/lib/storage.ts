@@ -5,6 +5,7 @@ import type { PendingTibo } from "@/types/tibo";
 
 const DISCOVERED_KEY = "tiboverse:discovered:v1";
 const PENDING_KEY = "tiboverse:pending:v1";
+const BEST_PRIME_KEY = "tiboverse:find-prime-best:v1";
 const STORAGE_EVENT = "tiboverse:storage-change";
 
 const EMPTY_LIST: string[] = [];
@@ -128,8 +129,60 @@ export function saveLocalPendingTibo(item: PendingTibo): void {
   }
 }
 
-export function updateTiboFavicon(imageUrl: string): void {
+export function loadBestPrimeMs(): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(BEST_PRIME_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function useBestPrimeMs(): number | null {
+  return useSyncExternalStore(
+    subscribeStorage,
+    loadBestPrimeMs,
+    () => null
+  );
+}
+
+/** Returns true if elapsedMs set a new personal best */
+export function saveBestPrimeMs(elapsedMs: number): boolean {
+  if (typeof window === "undefined" || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
+    return false;
+  }
+  const current = loadBestPrimeMs();
+  if (current !== null && elapsedMs >= current) {
+    return false;
+  }
+  try {
+    window.localStorage.setItem(BEST_PRIME_KEY, String(Math.round(elapsedMs)));
+    emitStorageChange();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let defaultFaviconHref: string | null = null;
+
+export function updateTiboFavicon(imageUrl: string | null): void {
   if (typeof document === "undefined") return;
+  let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+  if (defaultFaviconHref === null) {
+    defaultFaviconHref = link?.href || "/icon";
+  }
+
+  if (!imageUrl) {
+    if (link && defaultFaviconHref) {
+      link.href = defaultFaviconHref;
+    }
+    return;
+  }
+
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.onload = () => {
@@ -140,7 +193,6 @@ export function updateTiboFavicon(imageUrl: string): void {
     if (!ctx) return;
     ctx.drawImage(img, 0, 0, 64, 64);
     const dataUrl = canvas.toDataURL("image/png");
-    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
     if (!link) {
       link = document.createElement("link");
       link.rel = "icon";

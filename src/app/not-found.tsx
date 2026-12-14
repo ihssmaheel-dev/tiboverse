@@ -18,7 +18,7 @@ export default function NotFound() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md border border-[#171614]/15 bg-[#FAF8F4] p-6 text-center shadow-[0_28px_72px_-18px_rgba(23,22,20,0.2)]">
+        <div className="w-full max-w-md rounded-[2px] border border-[#171614]/15 bg-[#FAF8F4] p-6 text-center shadow-[0_28px_72px_-18px_rgba(23,22,20,0.2)]">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[#737069]">
             404 · Uncharted Universe
           </p>
@@ -32,13 +32,13 @@ export default function NotFound() {
           <div className="mt-5 flex items-center justify-center gap-2.5">
             <Link
               href="/"
-              className="inline-flex h-8 items-center bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity"
+              className="inline-flex h-8 items-center rounded-[2px] bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity"
             >
               Back to Grid
             </Link>
             <Link
               href="/?add_tibo=1"
-              className="inline-flex h-8 items-center border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4] transition-colors"
+              className="inline-flex h-8 items-center rounded-[2px] border border-[#171614]/20 bg-[#FCFBF8] px-4 text-xs font-medium text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4] transition-colors"
             >
               Add Tibo
             </Link>
