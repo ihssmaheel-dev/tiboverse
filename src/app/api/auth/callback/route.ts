@@ -4,20 +4,29 @@ import {
   OAUTH_STATE_COOKIE_NAME,
   SESSION_COOKIE_NAME,
   createSessionToken,
+  getAuthCookieBaseOptions,
 } from "@/lib/auth";
-import { isValidGitHubHandle } from "@/lib/github";
+import {
+  getAppOrigin,
+  getBlockedGitHubHandles,
+  isValidGitHubAvatarUrl,
+  isValidGitHubHandle,
+} from "@/lib/github";
 
 function redirectWithAuthError(origin: string, code: string) {
   const res = NextResponse.redirect(
     new URL(`/?auth_error=${encodeURIComponent(code)}`, origin)
   );
   res.headers.set("Cache-Control", "no-store");
-  res.cookies.delete(OAUTH_STATE_COOKIE_NAME);
+  res.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
+    ...getAuthCookieBaseOptions(),
+    maxAge: 0,
+  });
   return res;
 }
 
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = getAppOrigin(request);
   const providerError = request.nextUrl.searchParams.get("error");
   if (providerError) {
     return redirectWithAuthError(
@@ -79,14 +88,14 @@ export async function GET(request: NextRequest) {
     return redirectWithAuthError(origin, "token_exchange");
   }
 
-  let userJson: { login?: string; avatar_url?: string };
+  let userJson: { login?: string; avatar_url?: string; created_at?: string };
   try {
     const userRes = await fetch("https://api.github.com/user", {
       signal: AbortSignal.timeout(12_000),
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${tokenJson.access_token}`,
-        "User-Agent": "tiboverse",
+        "User-Agent": "tiboverse-app",
       },
     });
 
@@ -97,6 +106,7 @@ export async function GET(request: NextRequest) {
     userJson = (await userRes.json()) as {
       login?: string;
       avatar_url?: string;
+      created_at?: string;
     };
   } catch {
     return redirectWithAuthError(origin, "user_fetch");
@@ -106,9 +116,24 @@ export async function GET(request: NextRequest) {
     return redirectWithAuthError(origin, "user_fetch");
   }
 
+  if (getBlockedGitHubHandles().has(userJson.login.toLowerCase())) {
+    return redirectWithAuthError(origin, "account_blocked");
+  }
+
+  const minAgeDays = Number(process.env.MIN_GITHUB_ACCOUNT_AGE_DAYS ?? "0");
+  if (Number.isFinite(minAgeDays) && minAgeDays > 0 && userJson.created_at) {
+    const createdMs = Date.parse(userJson.created_at);
+    if (
+      Number.isFinite(createdMs) &&
+      Date.now() - createdMs < minAgeDays * 86_400_000
+    ) {
+      return redirectWithAuthError(origin, "account_too_new");
+    }
+  }
+
   const safeAvatar =
     typeof userJson.avatar_url === "string" &&
-    userJson.avatar_url.startsWith("https://")
+    isValidGitHubAvatarUrl(userJson.avatar_url)
       ? userJson.avatar_url
       : "";
 
@@ -123,13 +148,13 @@ export async function GET(request: NextRequest) {
 
   const res = NextResponse.redirect(new URL("/?add_tibo=1", origin));
   res.headers.set("Cache-Control", "no-store");
-  res.cookies.delete(OAUTH_STATE_COOKIE_NAME);
+  res.cookies.set(OAUTH_STATE_COOKIE_NAME, "", {
+    ...getAuthCookieBaseOptions(),
+    maxAge: 0,
+  });
   res.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    ...getAuthCookieBaseOptions(),
+    maxAge: 60 * 60 * 24,
   });
   return res;
 }

@@ -1,4 +1,7 @@
 import type { NextRequest } from "next/server";
+import { isValidGitHubHandle } from "@/lib/tibos";
+
+export { isValidGitHubHandle };
 
 export interface RepoConfig {
   owner: string;
@@ -8,7 +11,6 @@ export interface RepoConfig {
 }
 
 const REPO_SEGMENT_RE = /^[a-zA-Z0-9._-]+$/;
-const GITHUB_HANDLE_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 
 export const RESERVED_SLUGS = new Set([
   "admin",
@@ -32,30 +34,69 @@ export const RESERVED_SLUGS = new Set([
   "undefined",
 ]);
 
-/** Enforce same-origin + Sec-Fetch-Site CSRF protection on state-changing requests */
+function getConfiguredSiteUrl(): URL | null {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed;
+    }
+  } catch {
+    // ignore malformed env URL
+  }
+  return null;
+}
+
+/** Resolve canonical app origin for OAuth redirects (prefers NEXT_PUBLIC_SITE_URL in production) */
+export function getAppOrigin(request: NextRequest): string {
+  const configured = getConfiguredSiteUrl();
+  if (configured && process.env.NODE_ENV === "production") {
+    return configured.origin;
+  }
+  return request.nextUrl.origin;
+}
+
+/** Enforce strict same-origin + Sec-Fetch-Site CSRF protection on state-changing requests */
 export function isSameOriginRequest(request: NextRequest): boolean {
   const secFetchSite = request.headers.get("sec-fetch-site");
-  if (secFetchSite === "cross-site") {
+  if (secFetchSite && secFetchSite !== "same-origin") {
     return false;
+  }
+
+  const allowedHosts = new Set<string>([request.nextUrl.host]);
+  const configured = getConfiguredSiteUrl();
+  if (configured) {
+    allowedHosts.add(configured.host);
   }
 
   const originHeader = request.headers.get("origin");
-  if (!originHeader) {
-    return true;
+  if (originHeader) {
+    try {
+      const originUrl = new URL(originHeader);
+      return (
+        (originUrl.protocol === "https:" || originUrl.protocol === "http:") &&
+        allowedHosts.has(originUrl.host)
+      );
+    } catch {
+      return false;
+    }
   }
 
-  try {
-    const originHost = new URL(originHeader).host;
-    const forwardedHost = request.headers
-      .get("x-forwarded-host")
-      ?.split(",")[0]
-      ?.trim();
-    const expectedHost =
-      forwardedHost || request.headers.get("host") || request.nextUrl.host;
-    return originHost === expectedHost;
-  } catch {
-    return false;
+  const refererHeader = request.headers.get("referer");
+  if (refererHeader) {
+    try {
+      const refererUrl = new URL(refererHeader);
+      return (
+        (refererUrl.protocol === "https:" || refererUrl.protocol === "http:") &&
+        allowedHosts.has(refererUrl.host)
+      );
+    } catch {
+      return false;
+    }
   }
+
+  return false;
 }
 
 export function getRepoConfig(): RepoConfig | null {
@@ -87,6 +128,7 @@ export async function githubApi<T>(
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
         "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "tiboverse-app",
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
         ...(init?.headers ?? {}),
       },
@@ -113,16 +155,54 @@ export function slugifyTiboName(name: string): string {
     .slice(0, 48);
 }
 
-/** Strip control chars, angle brackets, and collapse whitespace to prevent markdown/HTML injection */
+/** Normalize Tibo display name for duplicate/confusable checks */
+export function normalizeTiboNameKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/** Strip control chars, bidi overrides, zero-width chars, angle brackets, and collapse whitespace */
 export function sanitizeTextInput(value: string): string {
   return value
-    .replace(/[\u0000-\u001F\u007F<>`]/g, " ")
+    .replace(
+      /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF<>`]/g,
+      " "
+    )
     .replace(/\s+/g, " ")
     .trim();
 }
 
-export function isValidGitHubHandle(handle: string): boolean {
-  return GITHUB_HANDLE_RE.test(handle);
+/** Escape Markdown meta-characters to prevent links, mentions, and issue references in PR bodies */
+export function escapeGitHubMarkdown(value: string): string {
+  return value.replace(/([\\[\]()*_~#@!|])/g, "\\$1");
+}
+
+export function isValidGitHubAvatarUrl(url: string): boolean {
+  if (!url) return true;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "avatars.githubusercontent.com" ||
+        parsed.hostname.endsWith(".githubusercontent.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getBlockedGitHubHandles(): Set<string> {
+  const raw = process.env.BLOCKED_GITHUB_HANDLES?.trim();
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => isValidGitHubHandle(s))
+  );
 }
 
 /** Verify RIFF....WEBP container header */

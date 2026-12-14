@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Plus, Search, X } from "lucide-react";
 import type { PendingTibo, Tibo } from "@/types/tibo";
-import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
+import {
+  GITHUB_REPO_URL,
+  TIBOS,
+  formatTiboNumber,
+  isValidGitHubHandle,
+} from "@/lib/tibos";
 import { GitHubIcon } from "./GitHubIcon";
 import {
   saveDiscoveredSlug,
@@ -48,7 +53,7 @@ export function TiboverseApp({
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug);
   const [addModalOpen, setAddModalOpen] = useState(initialAddOpen);
-  const [authError] = useState<string | null>(initialAuthError);
+  const [authError, setAuthError] = useState<string | null>(initialAuthError);
   const [shuffledOrder, setShuffledOrder] = useState<number[] | null>(null);
   const [desktopCols, setDesktopCols] = useState<number>(9);
 
@@ -118,13 +123,13 @@ export function TiboverseApp({
     return base;
   }, [query, shuffledOrder]);
 
-  // Merge pending PRs & current-browser submissions, excluding any already live
+  // Merge server pending/queued items & local optimistic submissions, excluding any already live
   const pendingTibos = useMemo(() => {
     if (query.trim() || findPrimeActive) return [];
     const liveSlugs = new Set(TIBOS.map((t) => t.slug));
     const seen = new Set<string>();
     const merged: PendingTibo[] = [];
-    for (const item of [...localPending, ...serverPending]) {
+    for (const item of [...serverPending, ...localPending]) {
       if (!liveSlugs.has(item.slug) && !seen.has(item.slug)) {
         seen.add(item.slug);
         merged.push(item);
@@ -393,6 +398,36 @@ export function TiboverseApp({
           </nav>
         </div>
 
+        {/* Compact Mobile Controls Strip */}
+        <div className="flex items-center justify-between border-t border-[#171614]/8 px-4 py-1.5 text-xs font-medium md:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleShuffle}
+              className="py-1 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer sm:hidden"
+            >
+              Shuffle
+            </button>
+            <button
+              type="button"
+              onClick={findPrimeActive ? exitFindPrime : startFindPrime}
+              className={`px-2 py-0.5 transition-colors cursor-pointer ${
+                findPrimeActive
+                  ? "bg-[#171614] text-[#FCFBF8]"
+                  : "text-[#6B675F] hover:text-[#171614]"
+              }`}
+            >
+              Find Prime
+            </button>
+          </div>
+          <Link
+            href="/about"
+            className="py-1 text-[#6B675F] hover:text-[#171614] transition-colors sm:hidden"
+          >
+            About
+          </Link>
+        </div>
+
         {findPrimeActive && (
           <div className="flex items-center justify-between border-t border-[#171614]/10 bg-[#171614] px-4 py-2 text-xs text-[#FCFBF8] sm:px-6 lg:px-8">
             <div className="flex items-center gap-4">
@@ -469,32 +504,37 @@ export function TiboverseApp({
               </button>
             ))}
 
-            {/* Pending Community Submissions (Waiting for Approval) */}
+            {/* Pending Community Submissions (Waiting for Approval / Queued for Release) */}
             {pendingTibos
               .filter((item) => item.prUrl.startsWith("https://github.com/"))
               .map((item) => {
-                const safeHandle = /^[a-zA-Z0-9-]+$/.test(item.contributor)
+                const safeHandle = isValidGitHubHandle(item.contributor)
                   ? item.contributor
                   : "community";
+                const isQueued = item.status === "queued";
+                const statusLabel = isQueued ? "Queued" : "Waiting";
+                const titleText = isQueued
+                  ? `Approved & queued for next deploy — ${item.name} by @${safeHandle}`
+                  : `Waiting for approval — ${item.name} by @${safeHandle}`;
                 return (
               <a
                 key={item.id}
                 href={item.prUrl}
                 target="_blank"
                 rel="noreferrer"
-                title={`Waiting for approval — ${item.name} by @${safeHandle}`}
+                title={titleText}
                 className="group relative aspect-square w-full overflow-hidden bg-[#EAE6DC] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614]"
               >
                 <TiboSilhouette muted />
                 <span className="absolute top-1.5 left-1.5 bg-[#171614]/85 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
-                  Waiting
+                  {statusLabel}
                 </span>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#171614]/82 px-2 py-1 text-[#FCFBF8]">
                   <div className="truncate text-[11px] font-medium">
                     {item.name}
                   </div>
                   <div className="truncate text-[10px] opacity-70">
-                    Waiting · @{safeHandle}
+                    {statusLabel} · @{safeHandle}
                   </div>
                 </div>
               </a>
@@ -543,7 +583,10 @@ export function TiboverseApp({
 
       <AddTiboModal
         open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setAddModalOpen(false);
+          setAuthError(null);
+        }}
         onSubmitted={(item) => {
           setServerPending((prev) => [item, ...prev.filter((p) => p.slug !== item.slug)]);
         }}

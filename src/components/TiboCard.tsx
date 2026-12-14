@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Link2, X } from "lucide-react";
 import type { Tibo } from "@/types/tibo";
-import { formatTiboNumber } from "@/lib/tibos";
+import { formatTiboNumber, isValidGitHubHandle } from "@/lib/tibos";
 
 interface TiboCardProps {
   tibo: Tibo;
@@ -95,7 +95,7 @@ export function TiboCard({
             <span className="font-mono font-medium text-[#171614] tabular-nums">
               {formatTiboNumber(tibo.id)}
             </span>
-            {tibo.contributor && /^[a-zA-Z0-9-]+$/.test(tibo.contributor) && (
+            {tibo.contributor && isValidGitHubHandle(tibo.contributor) && (
               <>
                 <span className="text-[#171614]/25">·</span>
                 <a

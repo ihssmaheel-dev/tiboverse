@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "compile-tibos": "node scripts/compile-tibos.mjs",
+    "validate-catalog": "node scripts/compile-tibos.mjs --check"
   },
   "dependencies": {
     "lucide-react": "^1.91.0",

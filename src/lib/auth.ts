@@ -1,24 +1,38 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { isValidGitHubHandle } from "@/lib/github";
+import { isValidGitHubAvatarUrl, isValidGitHubHandle } from "@/lib/github";
 
 export const SESSION_COOKIE_NAME = "tiboverse_session";
 export const OAUTH_STATE_COOKIE_NAME = "tiboverse_oauth_state";
-const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24; // 24 hours
 
 export interface SessionUser {
   login: string;
   avatarUrl: string;
   exp: number;
+  v?: string;
+}
+
+function getSessionVersion(): string {
+  return process.env.SESSION_VERSION?.trim() || "1";
 }
 
 function getSessionSecret(): string | null {
-  const secret = process.env.SESSION_SECRET;
-  if (secret && secret.length >= 16) return secret;
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
   if (process.env.NODE_ENV !== "production") {
-    return "tiboverse-dev-only-secret-change-in-prod";
+    return "tiboverse-dev-only-secret-change-in-prod-32bytes";
   }
   return null;
+}
+
+export function getAuthCookieBaseOptions() {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  };
 }
 
 function signPayload(encoded: string, secret: string): string {
@@ -28,12 +42,15 @@ function signPayload(encoded: string, secret: string): string {
     .digest("base64url");
 }
 
-export function createSessionToken(user: Omit<SessionUser, "exp">): string | null {
+export function createSessionToken(
+  user: Omit<SessionUser, "exp" | "v">
+): string | null {
   const secret = getSessionSecret();
   if (!secret) return null;
   const payload: SessionUser = {
     ...user,
     exp: Date.now() + SESSION_TTL_MS,
+    v: getSessionVersion(),
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = signPayload(encoded, secret);
@@ -63,9 +80,10 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
       typeof parsed.login !== "string" ||
       !isValidGitHubHandle(parsed.login) ||
       typeof parsed.avatarUrl !== "string" ||
-      (parsed.avatarUrl !== "" && !parsed.avatarUrl.startsWith("https://")) ||
+      !isValidGitHubAvatarUrl(parsed.avatarUrl) ||
       typeof parsed.exp !== "number" ||
-      parsed.exp < Date.now()
+      parsed.exp < Date.now() ||
+      (parsed.v ?? "1") !== getSessionVersion()
     ) {
       return null;
     }

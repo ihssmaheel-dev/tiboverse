@@ -1,0 +1,74 @@
+name: Batch Release (Staging -> Main)
+
+on:
+  schedule:
+    # Run every 6 hours (4 batch production deploys/day max)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: batch-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Check if staging is ahead of main
+        id: check
+        run: |
+          git fetch origin staging
+          if ! git rev-parse --verify origin/staging >/dev/null 2>&1; then
+            echo "No origin/staging branch found; skipping."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          AHEAD=$(git rev-list --count HEAD..origin/staging)
+          echo "Commits ahead on staging: $AHEAD"
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "ahead=$AHEAD" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge staging into main
+        if: steps.check.outputs.should_release == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-ff origin/staging -m "chore(release): batch merge ${{ steps.check.outputs.ahead }} commit(s) from staging"
+
+      - name: Setup Node.js
+        if: steps.check.outputs.should_release == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Verify catalog is compiled and valid
+        if: steps.check.outputs.should_release == 'true'
+        run: node scripts/compile-tibos.mjs --check
+
+      - name: Install dependencies and verify build
+        if: steps.check.outputs.should_release == 'true'
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run lint
+          npm run build
+
+      - name: Push release to main
+        if: steps.check.outputs.should_release == 'true'
+        run: git push origin main

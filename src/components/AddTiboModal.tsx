@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, CheckCircle2, ImagePlus, LogOut, X } from "lucide-react";
 import { GitHubIcon } from "./GitHubIcon";
 import { SlideToSubmit } from "./SlideToSubmit";
 import type { PendingTibo } from "@/types/tibo";
 import { saveLocalPendingTibo } from "@/lib/storage";
+import { useModalBehavior } from "@/lib/useModalBehavior";
 
 interface AuthUser {
   login: string;
@@ -20,6 +21,25 @@ interface AddTiboModalProps {
   authError?: string | null;
 }
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        el: HTMLElement,
+        opts: {
+          sitekey: string;
+          theme?: "light" | "dark" | "auto";
+          callback: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        }
+      ) => string;
+      reset: (widgetId: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
+
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   not_configured: "GitHub OAuth is not configured yet in environment variables.",
   cancelled: "GitHub sign-in was cancelled.",
@@ -28,6 +48,9 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   token_exchange: "Could not complete GitHub sign-in token exchange. Please try again.",
   user_fetch: "Could not read your GitHub profile. Please try again.",
   session_secret: "Server session secret is not configured properly.",
+  rate_limited: "Too many sign-in attempts. Please wait a minute and try again.",
+  account_blocked: "This GitHub account is not permitted to submit.",
+  account_too_new: "Your GitHub account is too new to submit right now.",
 };
 
 async function convertFileToSquareWebp(file: File): Promise<{ blob: Blob; previewUrl: string }> {
@@ -50,6 +73,10 @@ async function convertFileToSquareWebp(file: File): Promise<{ blob: Blob; previe
     canvas.height = size;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas unavailable.");
+
+    // Flatten transparent backgrounds onto the gallery surface color
+    ctx.fillStyle = "#EFECE5";
+    ctx.fillRect(0, 0, size, size);
 
     const minSide = Math.min(img.naturalWidth, img.naturalHeight);
     const sx = (img.naturalWidth - minSide) / 2;
@@ -87,6 +114,8 @@ export function AddTiboModal({
 }: AddTiboModalProps) {
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [oauthConfigured, setOauthConfigured] = useState(true);
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const [name, setName] = useState("");
@@ -98,19 +127,35 @@ export function AddTiboModal({
   const [error, setError] = useState<string | null>(null);
   const [submittedPr, setSubmittedPr] = useState<PendingTibo | null>(null);
 
+  const modalRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+
+  const handleSafeClose = useCallback(() => {
+    if (!submitting) onClose();
+  }, [submitting, onClose]);
+
+  useModalBehavior(open, modalRef, handleSafeClose);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((data: { configured?: boolean; user?: AuthUser | null }) => {
-        if (!active) return;
-        setOauthConfigured(Boolean(data.configured));
-        setUser(data.user ?? null);
-      })
+      .then(
+        (data: {
+          configured?: boolean;
+          turnstileSiteKey?: string | null;
+          user?: AuthUser | null;
+        }) => {
+          if (!active) return;
+          setOauthConfigured(Boolean(data.configured));
+          setTurnstileSiteKey(data.turnstileSiteKey ?? null);
+          setUser(data.user ?? null);
+        }
+      )
       .catch(() => {
         if (!active) return;
         setUser(null);
@@ -123,14 +168,57 @@ export function AddTiboModal({
     };
   }, [open]);
 
+  // Render optional Cloudflare Turnstile widget when configured and user is signed in
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    if (!open || !user || submittedPr || !turnstileSiteKey) return;
+    let cancelled = false;
+
+    const mountWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+      turnstileWidgetIdRef.current = window.turnstile.render(
+        turnstileContainerRef.current,
+        {
+          sitekey: turnstileSiteKey,
+          theme: "light",
+          callback: (token) => setTurnstileToken(token),
+          "expired-callback": () => setTurnstileToken(null),
+          "error-callback": () => setTurnstileToken(null),
+        }
+      );
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+
+    if (window.turnstile) {
+      mountWidget();
+    } else {
+      const existingScript = document.querySelector<HTMLScriptElement>(
+        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
+      );
+      if (existingScript) {
+        existingScript.addEventListener("load", mountWidget);
+      } else {
+        const script = document.createElement("script");
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.onload = mountWidget;
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+      setTurnstileToken(null);
+    };
+  }, [open, user, submittedPr, turnstileSiteKey]);
 
   useEffect(() => {
     return () => {
@@ -171,19 +259,25 @@ export function AddTiboModal({
     setPreviewUrl(null);
     setSubmittedPr(null);
     setError(null);
+    setTurnstileToken(null);
   };
 
   const isFormReady =
     Boolean(imageBlob) &&
     name.trim().length >= 2 &&
-    description.trim().length >= 4;
+    description.trim().length >= 4 &&
+    (!turnstileSiteKey || Boolean(turnstileToken));
 
   const validateBeforeSubmit = (): boolean => {
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return false;
+    }
     if (!imageBlob) {
       setError("Please upload your 1:1 Tibo image.");
       return false;
     }
-    if (formRef.current && !formRef.current.reportValidity()) {
+    if (turnstileSiteKey && !turnstileToken) {
+      setError("Please complete the verification check.");
       return false;
     }
     return true;
@@ -199,6 +293,9 @@ export function AddTiboModal({
       fd.set("name", name.trim());
       fd.set("description", description.trim());
       fd.set("image", imageBlob, "tibo.webp");
+      if (turnstileToken) {
+        fd.set("cf-turnstile-response", turnstileToken);
+      }
 
       const res = await fetch("/api/submit-tibo", {
         method: "POST",
@@ -221,6 +318,10 @@ export function AddTiboModal({
 
       if (!res.ok || !json.prUrl || !json.slug) {
         setError(json.error ?? "Submission failed. Please try again.");
+        if (turnstileWidgetIdRef.current && window.turnstile) {
+          window.turnstile.reset(turnstileWidgetIdRef.current);
+          setTurnstileToken(null);
+        }
         return;
       }
 
@@ -252,20 +353,22 @@ export function AddTiboModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
-          onClick={onClose}
+          onClick={handleSafeClose}
           className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171614]/55 p-4 backdrop-blur-[4px]"
           role="dialog"
           aria-modal="true"
           aria-label="Add Tibo"
         >
           <motion.div
+            ref={modalRef}
+            tabIndex={-1}
             key="add-tibo-card"
             initial={{ scale: 0.97, y: 6 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.98, y: 4 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="my-auto w-full max-w-[540px] border border-[#171614]/15 bg-[#FAF8F4] text-[#171614] shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)]"
+            className="my-auto w-full max-w-[540px] border border-[#171614]/15 bg-[#FAF8F4] text-[#171614] shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)] outline-none"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#171614]/10 px-5 py-3.5">
@@ -277,9 +380,10 @@ export function AddTiboModal({
               </div>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleSafeClose}
+                disabled={submitting}
                 aria-label="Close Add Tibo"
-                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] disabled:opacity-40 transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -513,6 +617,13 @@ export function AddTiboModal({
                     </label>
                   </div>
 
+                  {turnstileSiteKey && (
+                    <div
+                      ref={turnstileContainerRef}
+                      className="flex min-h-[65px] items-center justify-center border border-[#171614]/10 bg-[#F4F1EA] p-2"
+                    />
+                  )}
+
                   {error && (
                     <p className="border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
                       {error}
@@ -522,7 +633,7 @@ export function AddTiboModal({
                   <div className="flex items-center gap-2.5 pt-1">
                     <button
                       type="button"
-                      onClick={onClose}
+                      onClick={handleSafeClose}
                       disabled={submitting}
                       className="h-10 shrink-0 border border-[#171614]/15 px-4 text-xs font-medium text-[#6B675F] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
                     >

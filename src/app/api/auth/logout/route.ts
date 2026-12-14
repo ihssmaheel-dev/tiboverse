@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth";
+import { SESSION_COOKIE_NAME, getAuthCookieBaseOptions } from "@/lib/auth";
 import { isSameOriginRequest } from "@/lib/github";
 
 export async function POST(request: NextRequest) {
@@ -9,6 +9,9 @@ export async function POST(request: NextRequest) {
 
   const res = NextResponse.json({ ok: true });
   res.headers.set("Cache-Control", "no-store");
-  res.cookies.delete(SESSION_COOKIE_NAME);
+  res.cookies.set(SESSION_COOKIE_NAME, "", {
+    ...getAuthCookieBaseOptions(),
+    maxAge: 0,
+  });
   return res;
 }

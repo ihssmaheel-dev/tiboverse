@@ -15,4 +15,5 @@ export interface PendingTibo {
   prUrl: string;
   prNumber?: number;
   createdAt?: string;
+  status?: "waiting" | "queued";
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Tibo } from "@/types/tibo";
+import { useModalBehavior } from "@/lib/useModalBehavior";
 import { TiboCard } from "./TiboCard";
 
 interface TiboModalProps {
@@ -26,16 +27,18 @@ export function TiboModal({
   onPrev,
   onNext,
 }: TiboModalProps) {
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  useModalBehavior(Boolean(tibo), frameRef, onClose);
+
   useEffect(() => {
     if (!tibo) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft") onPrev();
       if (e.key === "ArrowRight") onNext();
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [tibo, onClose, onPrev, onNext]);
+  }, [tibo, onPrev, onNext]);
 
   // Preload adjacent full-res portraits so arrow switching never blinks
   useEffect(() => {
@@ -65,12 +68,14 @@ export function TiboModal({
         >
           {/* Stable key prevents card unmount/remount blink when switching prev/next */}
           <motion.div
+            ref={frameRef}
+            tabIndex={-1}
             key="tibo-modal-frame"
             initial={{ scale: 0.97, y: 6 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.98, y: 4 }}
             transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="my-auto"
+            className="my-auto outline-none"
           >
             <TiboCard
               tibo={tibo}

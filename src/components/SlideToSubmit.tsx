@@ -98,7 +98,7 @@ export function SlideToSubmit({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (submitting) return;
-    if (e.key === "Enter" || e.key === " ") {
+    if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight" || e.key === "End") {
       e.preventDefault();
       if (!ready) {
         onBlockedClick?.();

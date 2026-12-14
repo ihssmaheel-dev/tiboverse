@@ -1,0 +1,63 @@
+name: Compile Tibos Catalog
+
+on:
+  push:
+    branches:
+      - staging
+      - main
+    paths:
+      - "src/data/submissions/**"
+      - "public/tibos/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compile-tibos-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compile submissions into tibos.json
+        run: node scripts/compile-tibos.mjs
+
+      - name: Commit updated catalog
+        run: |
+          if [ -z "$(git status --porcelain src/data/tibos.json)" ]; then
+            echo "No changes to src/data/tibos.json"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            git add src/data/tibos.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: compile tibos catalog"
+            fi
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              exit 0
+            fi
+            echo "Push conflict on attempt $attempt; rebasing and recompiling..."
+            git reset --soft HEAD~1
+            git checkout -- src/data/tibos.json
+            git pull --rebase origin "${{ github.ref_name }}"
+            node scripts/compile-tibos.mjs
+          done
+
+          echo "Failed to push compiled catalog after retries."
+          exit 1

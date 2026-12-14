@@ -1,11 +1,35 @@
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { formatTiboNumber, getTiboBySlug } from "@/lib/tibos";
 
+export const alt = "Tiboverse portrait card";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+function renderFallbackCard(label: string) {
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#F7F5F0",
+          color: "#171614",
+          fontSize: 48,
+          fontWeight: 600,
+        }}
+      >
+        {label}
+      </div>
+    ),
+    size
+  );
+}
 
 export default async function OpenGraphImage({
   params,
@@ -16,56 +40,22 @@ export default async function OpenGraphImage({
   const tibo = getTiboBySlug(slug);
 
   if (!tibo) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#F7F5F0",
-            color: "#171614",
-            fontSize: 48,
-            fontWeight: 600,
-          }}
-        >
-          tiboverse.
-        </div>
-      ),
-      size
-    );
+    return renderFallbackCard("tiboverse.");
   }
 
   const webpPath = path.join(process.cwd(), "public", "tibos", `${tibo.slug}.webp`);
-  if (!fs.existsSync(webpPath)) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#F7F5F0",
-            color: "#171614",
-            fontSize: 48,
-            fontWeight: 600,
-          }}
-        >
-          {tibo.name}
-        </div>
-      ),
-      size
-    );
+  let dataUri: string;
+  try {
+    const fileBuf = await fs.readFile(webpPath);
+    const jpegBuf = await sharp(fileBuf, { limitInputPixels: 4096 * 4096 })
+      .flatten({ background: "#EFECE5" })
+      .resize(460, 460)
+      .jpeg({ quality: 90 })
+      .toBuffer();
+    dataUri = `data:image/jpeg;base64,${jpegBuf.toString("base64")}`;
+  } catch {
+    return renderFallbackCard(`${tibo.name} · ${formatTiboNumber(tibo.id)}`);
   }
-  const jpegBuf = await sharp(fs.readFileSync(webpPath))
-    .resize(460, 460)
-    .jpeg({ quality: 90 })
-    .toBuffer();
-  const dataUri = `data:image/jpeg;base64,${jpegBuf.toString("base64")}`;
 
   return new ImageResponse(
     (
