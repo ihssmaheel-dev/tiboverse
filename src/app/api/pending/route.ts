@@ -9,7 +9,7 @@ import {
 import { TIBOS } from "@/lib/tibos";
 import type { PendingTibo, Tibo } from "@/types/tibo";
 
-export const revalidate = 30;
+export const revalidate = 120;
 
 interface PullRequestItem {
   number: number;
@@ -29,7 +29,7 @@ export async function GET() {
       { pending: [] },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
         },
       }
     );
@@ -38,7 +38,7 @@ export async function GET() {
   const openPrPromise = githubApi<PullRequestItem[]>(
     `/repos/${cfg.owner}/${cfg.repo}/pulls?state=open&base=${encodeURIComponent(cfg.baseBranch)}&sort=created&direction=desc&per_page=100`,
     cfg.token,
-    { next: { revalidate: 30 } }
+    { next: { revalidate: 120 } }
   );
 
   const stagingCatalogPromise =
@@ -46,7 +46,7 @@ export async function GET() {
       ? githubApi<{ content?: string }>(
           `/repos/${cfg.owner}/${cfg.repo}/contents/src/data/tibos.json?ref=${encodeURIComponent(cfg.baseBranch)}`,
           cfg.token,
-          { next: { revalidate: 30 } }
+          { next: { revalidate: 120 } }
         )
       : Promise.resolve(null);
 
@@ -129,7 +129,7 @@ export async function GET() {
     { pending },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
       },
     }
   );

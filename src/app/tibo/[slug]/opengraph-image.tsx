@@ -2,11 +2,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { formatTiboNumber, getTiboBySlug } from "@/lib/tibos";
+import { formatTiboNumber, getTiboBySlug, TIBOS } from "@/lib/tibos";
 
 export const alt = "Tiboverse portrait card";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+export function generateStaticParams() {
+  return TIBOS.map((tibo) => ({ slug: tibo.slug }));
+}
 
 function renderFallbackCard(label: string) {
   return new ImageResponse(
@@ -102,14 +106,16 @@ export default async function OpenGraphImage({
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div
               style={{
+                display: "flex",
                 fontSize: 22,
                 color: "#6f6c65",
                 letterSpacing: "0.08em",
                 textTransform: "uppercase",
               }}
             >
-              TIBOVERSE · {formatTiboNumber(tibo.id)}
-              {tibo.contributor ? ` · @${tibo.contributor}` : ""}
+              {`TIBOVERSE · ${formatTiboNumber(tibo.id)}${
+                tibo.contributor ? ` · @${tibo.contributor}` : ""
+              }`}
             </div>
             <div
               style={{

@@ -8,14 +8,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ add_tibo?: string; auth_error?: string }>;
-}) {
-  const params = await searchParams;
-  const initialAuthError = params.auth_error ?? null;
-  const initialAddOpen = params.add_tibo === "1" || Boolean(initialAuthError);
+export default function HomePage() {
   const origin = getPublicSiteOrigin();
 
   const jsonLd = {
@@ -47,10 +40,7 @@ export default async function HomePage({
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <TiboverseApp
-        initialAddOpen={initialAddOpen}
-        initialAuthError={initialAuthError}
-      />
+      <TiboverseApp />
     </>
   );
 }

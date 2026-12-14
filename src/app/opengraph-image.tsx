@@ -72,9 +72,9 @@ export default async function OpenGraphImage() {
             flexDirection: "column",
             justifyContent: "space-between",
             width: 440,
-            height: 506,
-            paddingTop: 8,
-            paddingBottom: 8,
+            height: 468,
+            paddingTop: 12,
+            paddingBottom: 12,
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -82,36 +82,45 @@ export default async function OpenGraphImage() {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 10,
-                fontSize: 18,
-                color: "#737069",
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
+                gap: 14,
               }}
             >
-              <span>COMMUNITY MULTIVERSE</span>
-              <span>·</span>
-              <span>{TIBOS.length} LIVE</span>
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: 64,
+                  fontWeight: 700,
+                  letterSpacing: "-0.04em",
+                  lineHeight: 1,
+                }}
+              >
+                tiboverse.
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  border: "1px solid rgba(23,22,20,0.16)",
+                  backgroundColor: "#EFECE5",
+                  fontSize: 16,
+                  color: "#5F5C55",
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  marginTop: 6,
+                }}
+              >
+                {`${TIBOS.length} LIVE`}
+              </div>
             </div>
 
             <div
               style={{
-                fontSize: 74,
-                fontWeight: 700,
-                letterSpacing: "-0.04em",
-                lineHeight: 1,
-                marginTop: 22,
-              }}
-            >
-              tiboverse.
-            </div>
-
-            <div
-              style={{
+                display: "flex",
                 fontSize: 28,
                 fontWeight: 600,
                 lineHeight: 1.25,
-                marginTop: 20,
+                marginTop: 26,
                 color: "#171614",
               }}
             >
@@ -120,6 +129,7 @@ export default async function OpenGraphImage() {
 
             <div
               style={{
+                display: "flex",
                 fontSize: 21,
                 lineHeight: 1.45,
                 marginTop: 18,

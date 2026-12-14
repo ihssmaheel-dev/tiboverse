@@ -73,11 +73,32 @@ export function TiboverseApp({
   const [findPrimeMessage, setFindPrimeMessage] = useState<string | null>(null);
   const [findPrimeWon, setFindPrimeWon] = useState<number | null>(null);
 
-  // Clean up OAuth callback query params from URL bar without re-rendering
+  // Read OAuth callback query params client-side so "/" stays statically cacheable,
+  // then clean them from the URL bar.
   useEffect(() => {
-    if (initialAddOpen || initialAuthError) {
+    let cancelled = false;
+    const params = new URLSearchParams(window.location.search);
+    const queryAuthError = params.get("auth_error");
+    const shouldOpenAdd = params.get("add_tibo") === "1" || Boolean(queryAuthError);
+
+    if (shouldOpenAdd || queryAuthError || initialAddOpen || initialAuthError) {
+      if (shouldOpenAdd || queryAuthError) {
+        Promise.resolve().then(() => {
+          if (cancelled) return;
+          if (queryAuthError) {
+            setAuthError(queryAuthError);
+          }
+          if (shouldOpenAdd) {
+            setAddModalOpen(true);
+          }
+        });
+      }
       window.history.replaceState({}, "", window.location.pathname);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialAddOpen, initialAuthError]);
 
   // Fetch open GitHub PRs representing pending community Tibos
