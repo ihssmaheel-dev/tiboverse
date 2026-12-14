@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Link2, X } from "lucide-react";
 import type { Tibo } from "@/types/tibo";
 import { formatTiboNumber, isValidGitHubHandle } from "@/lib/tibos";
@@ -80,9 +81,13 @@ export function TiboCard({
     >
       {/* Left: Compact Crisp Square Portrait */}
       <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:aspect-auto md:h-full md:border-b-0 md:border-r">
-        <img
+        <motion.img
+          key={tibo.slug}
           src={tibo.image}
           alt={tibo.name}
+          initial={{ opacity: 0.65, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           className="block h-full w-full object-cover"
         />
       </div>
@@ -135,14 +140,20 @@ export function TiboCard({
         </div>
 
         {/* Title & Description */}
-        <div className="my-auto py-2 text-left">
+        <motion.div
+          key={`meta-${tibo.slug}`}
+          initial={{ opacity: 0.6, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="my-auto py-2 text-left"
+        >
           <h2 className="truncate text-[22px] font-semibold tracking-[-0.025em] leading-tight text-[#171614]">
             {tibo.name}
           </h2>
           <p className="mt-2 line-clamp-2 text-[14px] leading-[1.5] text-[#171614]/82 break-words">
             {tibo.description}
           </p>
-        </div>
+        </motion.div>
 
         {/* Actions & Segmented Pagination */}
         <div className="border-t border-[#171614]/10 pt-3">
@@ -150,7 +161,7 @@ export function TiboCard({
             <button
               type="button"
               onClick={handleCopyLink}
-              className={`inline-flex h-8 items-center justify-center gap-1.5 border text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex h-8 items-center justify-center gap-1.5 border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer ${
                 linkCopied
                   ? "border-[#171614] bg-[#EFECE4] text-[#171614]"
                   : "border-[#171614]/18 bg-[#FCFBF8] text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4]"
@@ -163,7 +174,7 @@ export function TiboCard({
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex h-8 items-center justify-center gap-1.5 bg-[#171614] text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-opacity cursor-pointer"
+              className="inline-flex h-8 items-center justify-center gap-1.5 bg-[#171614] text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-all active:scale-[0.98] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Save

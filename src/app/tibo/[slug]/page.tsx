@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TIBOS, formatTiboNumber, getTiboBySlug } from "@/lib/tibos";
+import {
+  TIBOS,
+  formatTiboNumber,
+  getPublicSiteOrigin,
+  getTiboBySlug,
+} from "@/lib/tibos";
 import { TiboDetailView } from "@/components/TiboDetailView";
 
 interface TiboPageProps {
@@ -25,14 +30,19 @@ export async function generateMetadata({ params }: TiboPageProps): Promise<Metad
   return {
     title,
     description,
+    alternates: {
+      canonical: `/tibo/${tibo.slug}`,
+    },
     openGraph: {
-      title: `${title} | Tiboverse`,
+      title: `${title} | tiboverse.`,
       description,
+      url: `/tibo/${tibo.slug}`,
+      siteName: "tiboverse.",
       type: "article",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | Tiboverse`,
+      title: `${title} | tiboverse.`,
       description,
     },
   };
@@ -46,6 +56,40 @@ export default async function TiboPage({ params }: TiboPageProps) {
   const tibo = TIBOS[idx];
   const prevTibo = TIBOS[(idx - 1 + TIBOS.length) % TIBOS.length];
   const nextTibo = TIBOS[(idx + 1) % TIBOS.length];
+  const origin = getPublicSiteOrigin();
 
-  return <TiboDetailView tibo={tibo} prevTibo={prevTibo} nextTibo={nextTibo} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ImageObject",
+    name: `${tibo.name} (${formatTiboNumber(tibo.id)})`,
+    description: tibo.description,
+    contentUrl: `${origin}${tibo.image}`,
+    url: `${origin}/tibo/${tibo.slug}`,
+    ...(tibo.contributor
+      ? {
+          creator: {
+            "@type": "Person",
+            name: `@${tibo.contributor}`,
+            url: `https://github.com/${encodeURIComponent(tibo.contributor)}`,
+          },
+        }
+      : {}),
+    isPartOf: {
+      "@type": "CollectionPage",
+      name: "tiboverse.",
+      url: origin,
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <TiboDetailView tibo={tibo} prevTibo={prevTibo} nextTibo={nextTibo} />
+    </>
+  );
 }

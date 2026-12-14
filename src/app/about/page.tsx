@@ -9,6 +9,22 @@ export const metadata: Metadata = {
   title: "About",
   description:
     "Nobody asked for this. Tiboverse is a community-built internet experiment exploring variations of a single photograph.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    title: "About | tiboverse.",
+    description:
+      "Same selfie, different universe. Learn The Golden Rule and how community Tibo submissions work.",
+    url: "/about",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About | tiboverse.",
+    description:
+      "Same selfie, different universe. Learn The Golden Rule and how community Tibo submissions work.",
+  },
 };
 
 const GOLDEN_RULES = [

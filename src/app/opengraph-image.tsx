@@ -1,0 +1,195 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { ImageResponse } from "next/og";
+import sharp from "sharp";
+import { TIBOS } from "@/lib/tibos";
+
+export const alt = "tiboverse. — One Tibo. Infinite possibilities.";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+
+const GRID_COLS = 4;
+const GRID_ROWS = 3;
+const TOTAL_CELLS = GRID_COLS * GRID_ROWS; // 12 tiles (4x3 specimen wall)
+
+async function toTileDataUri(filePath: string): Promise<string | null> {
+  try {
+    const raw = await fs.readFile(filePath);
+    const jpeg = await sharp(raw, { limitInputPixels: 4096 * 4096 })
+      .flatten({ background: "#EFECE5" })
+      .resize(164, 164, { fit: "cover" })
+      .jpeg({ quality: 88 })
+      .toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+export default async function OpenGraphImage() {
+  const publicDir = path.join(process.cwd(), "public");
+  const silhouetteUri = await toTileDataUri(path.join(publicDir, "silhouette.webp"));
+
+  const liveSample = TIBOS.slice(0, TOTAL_CELLS);
+  const liveUris = await Promise.all(
+    liveSample.map((tibo) =>
+      toTileDataUri(path.join(publicDir, "tibos", `${tibo.slug}.webp`))
+    )
+  );
+
+  const cells: Array<{ src: string | null; isLive: boolean; label?: string }> = [];
+  for (let i = 0; i < TOTAL_CELLS; i += 1) {
+    if (i < liveSample.length && liveUris[i]) {
+      cells.push({ src: liveUris[i], isLive: true, label: liveSample[i].name });
+    } else {
+      cells.push({ src: silhouetteUri, isLive: false });
+    }
+  }
+
+  const rows: typeof cells[] = [];
+  for (let r = 0; r < GRID_ROWS; r += 1) {
+    rows.push(cells.slice(r * GRID_COLS, (r + 1) * GRID_COLS));
+  }
+
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          backgroundColor: "#F7F5F0",
+          color: "#171614",
+          padding: "52px 56px",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        {/* Left Editorial Info Column */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            width: 440,
+            height: 506,
+            paddingTop: 8,
+            paddingBottom: 8,
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                fontSize: 18,
+                color: "#737069",
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
+              }}
+            >
+              <span>COMMUNITY MULTIVERSE</span>
+              <span>·</span>
+              <span>{TIBOS.length} LIVE</span>
+            </div>
+
+            <div
+              style={{
+                fontSize: 74,
+                fontWeight: 700,
+                letterSpacing: "-0.04em",
+                lineHeight: 1,
+                marginTop: 22,
+              }}
+            >
+              tiboverse.
+            </div>
+
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 600,
+                lineHeight: 1.25,
+                marginTop: 20,
+                color: "#171614",
+              }}
+            >
+              One Tibo. Infinite possibilities.
+            </div>
+
+            <div
+              style={{
+                fontSize: 21,
+                lineHeight: 1.45,
+                marginTop: 18,
+                color: "#5F5C55",
+              }}
+            >
+              One photograph. Alternate realities contributed by the community via GitHub Pull Requests.
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderTop: "2px solid rgba(23,22,20,0.14)",
+              paddingTop: 18,
+              fontSize: 18,
+              color: "#737069",
+            }}
+          >
+            <span>Same wall · Same pose</span>
+            <span style={{ color: "#171614", fontWeight: 600 }}>+ Claim a slot</span>
+          </div>
+        </div>
+
+        {/* Right 4x3 Architectural Tibo Grid */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 3,
+            padding: 3,
+            backgroundColor: "rgba(23,22,20,0.14)",
+            border: "2px solid rgba(23,22,20,0.18)",
+          }}
+        >
+          {rows.map((row, rIdx) => (
+            <div key={rIdx} style={{ display: "flex", gap: 3 }}>
+              {row.map((cell, cIdx) => (
+                <div
+                  key={cIdx}
+                  style={{
+                    display: "flex",
+                    width: 152,
+                    height: 152,
+                    backgroundColor: "#EFECE5",
+                    overflow: "hidden",
+                    position: "relative",
+                  }}
+                >
+                  {cell.src ? (
+                    <img
+                      src={cell.src}
+                      width={152}
+                      height={152}
+                      alt={cell.label ?? "Open Tibo slot"}
+                      style={{
+                        objectFit: "cover",
+                        opacity: cell.isLive ? 1 : 0.85,
+                      }}
+                    />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+    size
+  );
+}
