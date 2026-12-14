@@ -201,7 +201,18 @@ export async function verifyTurnstileToken(
   const secret =
     process.env.TURNSTILE_SECRET_KEY?.trim() ||
     process.env.TURNSTILE_SECRET?.trim();
-  if (!secret) return true;
+  const siteKeyConfigured = Boolean(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+  );
+  if (!secret) {
+    if (siteKeyConfigured) {
+      console.error(
+        "turnstile: NEXT_PUBLIC_TURNSTILE_SITE_KEY is set without TURNSTILE_SECRET_KEY."
+      );
+      return false;
+    }
+    return true;
+  }
   if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
     return false;
   }
