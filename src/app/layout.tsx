@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { getPublicSiteOrigin } from "@/lib/tibos";
 import "./globals.css";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen bg-[#f7f5f0] text-[#171614] font-sans antialiased flex flex-col">
         {children}
+        <Analytics />
       </body>
     </html>
   );

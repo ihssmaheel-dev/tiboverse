@@ -5,11 +5,11 @@ const hasTurnstile = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim())
 
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}${hasTurnstile ? " https://challenges.cloudflare.com" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval' https://va.vercel-scripts.com"}${hasTurnstile ? " https://challenges.cloudflare.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data: https://avatars.githubusercontent.com",
   "font-src 'self' data:",
-  `connect-src 'self'${hasTurnstile ? " https://challenges.cloudflare.com" : ""}`,
+  `connect-src 'self'${isProd ? "" : " https://va.vercel-scripts.com"}${hasTurnstile ? " https://challenges.cloudflare.com" : ""}`,
   `frame-src ${hasTurnstile ? "https://challenges.cloudflare.com" : "'none'"}`,
   "object-src 'none'",
   "base-uri 'self'",
