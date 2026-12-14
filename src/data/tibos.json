@@ -9,22 +9,6 @@
   },
   {
     "id": 2,
-    "slug": "tibo-classic",
-    "name": "Tibo Classic",
-    "description": "Before six months of non-stop model launches.",
-    "image": "/tibos/tibo-classic.webp",
-    "contributor": "ihssmaheel-dev"
-  },
-  {
-    "id": 3,
-    "slug": "tibo-hd",
-    "name": "Tibo HD",
-    "description": "Unnecessarily sharp detail in the exact same hallway.",
-    "image": "/tibos/tibo-hd.webp",
-    "contributor": "ihssmaheel-dev"
-  },
-  {
-    "id": 4,
     "slug": "grandpabo",
     "name": "Grandpabo",
     "description": "Old is gold",

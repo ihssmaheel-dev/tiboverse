@@ -151,40 +151,56 @@ export default async function OpenGraphImage() {
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: 3,
-            padding: 3,
-            backgroundColor: "rgba(23,22,20,0.14)",
-            border: "2px solid rgba(23,22,20,0.18)",
+            gap: 2,
+            padding: 2,
+            backgroundColor: "rgba(23,22,20,0.12)",
+            border: "2px solid rgba(23,22,20,0.16)",
           }}
         >
           {rows.map((row, rIdx) => (
-            <div key={rIdx} style={{ display: "flex", gap: 3 }}>
-              {row.map((cell, cIdx) => (
-                <div
-                  key={cIdx}
-                  style={{
-                    display: "flex",
-                    width: 152,
-                    height: 152,
-                    backgroundColor: "#EFECE5",
-                    overflow: "hidden",
-                    position: "relative",
-                  }}
-                >
-                  {cell.src ? (
-                    <img
-                      src={cell.src}
-                      width={152}
-                      height={152}
-                      alt={cell.label ?? "Open Tibo slot"}
-                      style={{
-                        objectFit: "cover",
-                        opacity: cell.isLive ? 1 : 0.85,
-                      }}
-                    />
-                  ) : null}
-                </div>
-              ))}
+            <div key={rIdx} style={{ display: "flex", gap: 2 }}>
+              {row.map((cell, cIdx) => {
+                const slotIndex = rIdx * GRID_COLS + cIdx + 1;
+                return (
+                  <div
+                    key={cIdx}
+                    style={{
+                      display: "flex",
+                      width: 152,
+                      height: 152,
+                      backgroundColor: cell.isLive ? "#EFECE5" : "#F3F0E9",
+                      overflow: "hidden",
+                      position: "relative",
+                    }}
+                  >
+                    {cell.src ? (
+                      <img
+                        src={cell.src}
+                        width={152}
+                        height={152}
+                        alt={cell.label ?? "Open Tibo slot"}
+                        style={{
+                          objectFit: "cover",
+                          opacity: cell.isLive ? 1 : 0.16,
+                        }}
+                      />
+                    ) : null}
+                    {!cell.isLive ? (
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: 8,
+                          left: 10,
+                          fontSize: 12,
+                          color: "rgba(23,22,20,0.34)",
+                        }}
+                      >
+                        {`#${String(slotIndex).padStart(3, "0")}`}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>

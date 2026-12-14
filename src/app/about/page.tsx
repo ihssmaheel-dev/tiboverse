@@ -170,16 +170,20 @@ export default function AboutPage() {
                 </h2>
               </div>
               <div className="flex shrink-0 gap-[2px] border border-[#171614]/12 bg-[#171614]/10 p-[1px]">
-                <img
-                  src="/tibos/prime.webp"
-                  alt="Reference pose"
-                  className="h-11 w-11 object-cover bg-[#EFECE5]"
-                />
-                <img
-                  src="/silhouette.webp"
-                  alt="Open slot silhouette"
-                  className="h-11 w-11 object-cover bg-[#EFECE5]"
-                />
+                <div className="h-11 w-11 bg-[#EFECE5]">
+                  <GalleryImage
+                    src="/tibos/prime.webp"
+                    alt="Reference pose"
+                  />
+                </div>
+                <div className="h-11 w-11 bg-[#F3F0E9]">
+                  <GalleryImage
+                    src="/silhouette.webp"
+                    alt="Open slot silhouette"
+                    shimmer={false}
+                    className="opacity-25 grayscale"
+                  />
+                </div>
               </div>
             </div>
 

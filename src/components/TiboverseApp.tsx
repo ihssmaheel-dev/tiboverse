@@ -31,10 +31,10 @@ interface TiboverseAppProps {
 }
 
 function TiboSilhouette({
-  muted = false,
+  variant = "open",
   eager = false,
 }: {
-  muted?: boolean;
+  variant?: "open" | "pending";
   eager?: boolean;
 }) {
   return (
@@ -42,8 +42,14 @@ function TiboSilhouette({
       src="/silhouette.webp"
       alt=""
       ariaHidden
+      shimmer={false}
       loading={eager ? "eager" : "lazy"}
-      className={muted ? "opacity-75" : ""}
+      wrapperClassName="bg-[#F3F0E9]"
+      className={
+        variant === "pending"
+          ? "opacity-35 grayscale contrast-90"
+          : "opacity-[0.13] grayscale contrast-75 transition-opacity duration-200 group-hover:opacity-[0.32]"
+      }
     />
   );
 }
@@ -112,9 +118,10 @@ export function TiboverseApp({
       const w = window.innerWidth;
       const h = window.innerHeight;
       const cols = w >= 1024 ? desktopCols : w >= 768 ? 6 : w >= 640 ? 5 : 3;
-      const tileSize = Math.max(48, (w - 4 - (cols - 1) * 2) / cols);
-      const availableHeight = Math.max(360, h - 144);
-      const rows = Math.min(18, Math.max(3, Math.ceil(availableHeight / (tileSize + 2))));
+      const tileSize = Math.max(48, (w - 2 - (cols - 1)) / cols);
+      const chromeHeight = w >= 768 ? 186 : 216;
+      const availableHeight = Math.max(320, h - chromeHeight);
+      const rows = Math.min(16, Math.max(3, Math.ceil(availableHeight / (tileSize + 1))));
       setViewportGrid((prev) =>
         prev && prev.cols === cols && prev.rows === rows ? prev : { cols, rows }
       );
@@ -290,7 +297,7 @@ export function TiboverseApp({
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
       {/* Clean Single-Row Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#171614]/10 bg-[#F7F5F0]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#171614]/10 bg-[#F7F5F0]/92 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
@@ -300,15 +307,18 @@ export function TiboverseApp({
             >
               <BrandLogo />
             </button>
-            <span className="hidden sm:inline text-xs text-[#737069] tabular-nums">
-              {totalCount} {totalCount === 1 ? "Tibo" : "Tibos"}
-            </span>
-            <span className="hidden md:inline text-xs text-[#918D84] tabular-nums">
-              · {discoveredCount}/{totalCount} seen
+            <span className="hidden sm:inline-flex items-center gap-1.5 border border-[#171614]/10 bg-[#EFECE5]/80 px-2 py-0.5 font-mono text-[11px] text-[#5F5C55] tabular-nums">
+              <span>
+                {totalCount} live
+              </span>
+              <span className="hidden md:inline text-[#171614]/25">·</span>
+              <span className="hidden md:inline text-[#737069]">
+                {discoveredCount}/{totalCount} seen
+              </span>
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 sm:gap-2 text-[13px] font-medium">
+          <nav className="flex items-center gap-1 sm:gap-1.5 text-[13px] font-medium">
             <AnimatePresence mode="wait" initial={false}>
               {searchOpen ? (
                 <motion.div
@@ -409,13 +419,13 @@ export function TiboverseApp({
             <button
               type="button"
               onClick={() => setAddModalOpen(true)}
-              className="inline-flex items-center gap-1 border border-[#171614]/20 bg-[#FCFBF8] px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4] transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1.5 bg-[#171614] px-3 sm:px-3.5 text-xs font-medium text-[#FAF8F4] hover:bg-[#2B2926] transition-all active:scale-[0.98] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Tibo</span>
             </button>
 
-            <div className="hidden lg:flex items-center border border-[#171614]/15 bg-[#EFECE5] text-xs text-[#6B675F]">
+            <div className="hidden lg:flex h-8 items-center border border-[#171614]/14 bg-[#EFECE5]/80 text-xs text-[#6B675F]">
               <button
                 type="button"
                 onClick={() => setDesktopCols((c) => Math.min(16, c + 1))}
@@ -504,10 +514,31 @@ export function TiboverseApp({
         </AnimatePresence>
       </header>
 
+      {/* Editorial Context Bar */}
+      <div className="border-b border-[#171614]/10 bg-[#FAF8F4]/75 px-4 py-2 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+          <p className="text-[#5F5C55]">
+            <span className="font-medium text-[#171614]">
+              One Tibo. Infinite possibilities.
+            </span>{" "}
+            <span className="hidden sm:inline text-[#737069]">
+              — Same warm beige wall, black T-shirt &amp; smile. Click any open slot to submit yours via PR.
+            </span>
+          </p>
+          <Link
+            href="/about"
+            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#5F5C55] hover:text-[#171614] transition-colors"
+          >
+            <span>The Golden Rule</span>
+            <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+
       {/* Live Tibos + Pending Approval + Open Silhouette Slots */}
-      <main className="flex-1 p-[2px]">
+      <main className="flex-1 bg-[#E3DED2] p-[1px]">
         {visibleTibos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-32 text-center">
+          <div className="flex flex-col items-center justify-center bg-[#F7F5F0] py-32 text-center">
             <p className="text-sm text-[#737069]">
               No Tibos matched &ldquo;{query}&rdquo;.
             </p>
@@ -522,7 +553,7 @@ export function TiboverseApp({
         ) : (
           <div
             style={{ "--tibo-cols-desktop": String(desktopCols) } as React.CSSProperties}
-            className="grid grid-cols-3 gap-[2px] sm:grid-cols-5 md:grid-cols-6 lg:[grid-template-columns:repeat(var(--tibo-cols-desktop,14),minmax(0,1fr))]"
+            className="grid grid-cols-3 gap-[1px] sm:grid-cols-5 md:grid-cols-6 lg:[grid-template-columns:repeat(var(--tibo-cols-desktop,14),minmax(0,1fr))]"
           >
             {/* Live Approved Tibos */}
             {visibleTibos.map((tibo, index) => (
@@ -581,17 +612,17 @@ export function TiboverseApp({
                 target="_blank"
                 rel="noreferrer"
                 title={titleText}
-                className="group relative aspect-square w-full overflow-hidden bg-[#EAE6DC] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614]"
+                className="group relative aspect-square w-full overflow-hidden bg-[#EFECE4] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614]"
               >
-                <TiboSilhouette muted eager />
-                <span className="absolute top-1.5 left-1.5 bg-[#171614]/85 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
+                <TiboSilhouette variant="pending" eager />
+                <span className="absolute top-1.5 left-1.5 bg-[#171614]/88 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
                   {statusLabel}
                 </span>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#171614]/82 px-2 py-1 text-[#FCFBF8]">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[#171614]/84 px-2 py-1 text-[#FCFBF8]">
                   <div className="truncate text-[11px] font-medium">
                     {item.name}
                   </div>
-                  <div className="truncate text-[10px] opacity-70">
+                  <div className="truncate text-[10px] opacity-75">
                     {statusLabel} · @{safeHandle}
                   </div>
                 </div>
@@ -600,25 +631,33 @@ export function TiboverseApp({
               })}
 
             {/* Open Silhouette Slots (+ Add Tibo) */}
-            {Array.from({ length: openSlotCount }).map((_, idx) => (
-              <button
-                key={`open-slot-${idx}`}
-                type="button"
-                onClick={() => setAddModalOpen(true)}
-                aria-label="Add a new Tibo"
-                className="group relative aspect-square w-full overflow-hidden bg-[#EFECE5] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
-              >
-                <div className="h-full w-full transition-all duration-200 ease-out group-hover:scale-[1.02] group-hover:opacity-65">
-                  <TiboSilhouette eager={idx < 48} />
-                </div>
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 ease-out group-hover:opacity-100">
-                  <span className="inline-flex scale-95 items-center gap-1 bg-[#171614] px-2 py-1 text-[11px] font-medium text-[#FAF8F4] transition-transform duration-200 ease-out group-hover:scale-100">
-                    <Plus className="h-3 w-3" />
-                    Add Tibo
+            {Array.from({ length: openSlotCount }).map((_, idx) => {
+              const slotNum = formatTiboNumber(
+                visibleTibos.length + pendingTibos.length + idx + 1
+              );
+              return (
+                <button
+                  key={`open-slot-${idx}`}
+                  type="button"
+                  onClick={() => setAddModalOpen(true)}
+                  aria-label={`Claim open slot ${slotNum}`}
+                  className="group relative aspect-square w-full overflow-hidden bg-[#F3F0E9] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
+                >
+                  <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]">
+                    <TiboSilhouette eager={idx < 48} />
+                  </div>
+                  <span className="pointer-events-none absolute top-1.5 left-1.5 font-mono text-[9px] text-[#8E897E]/55 tabular-nums transition-opacity duration-150 group-hover:opacity-0">
+                    {slotNum}
                   </span>
-                </div>
-              </button>
-            ))}
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 ease-out group-hover:opacity-100">
+                    <span className="inline-flex scale-95 items-center gap-1 bg-[#171614] px-2 py-1 text-[10.5px] font-medium text-[#FAF8F4] shadow-sm transition-transform duration-200 ease-out group-hover:scale-100">
+                      <Plus className="h-3 w-3" />
+                      Claim
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </main>

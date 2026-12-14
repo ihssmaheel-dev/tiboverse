@@ -7,12 +7,13 @@ interface GalleryImageProps {
   alt: string;
   ariaHidden?: boolean;
   loading?: "eager" | "lazy";
+  shimmer?: boolean;
   className?: string;
   wrapperClassName?: string;
 }
 
 /**
- * Renders a portrait inside a warm shimmer surface so images never flash white
+ * Renders a portrait inside a warm surface so images never flash white
  * while decoding, and reveals smoothly once loaded (instant when already cached).
  */
 export function GalleryImage({
@@ -20,6 +21,7 @@ export function GalleryImage({
   alt,
   ariaHidden = false,
   loading = "eager",
+  shimmer = true,
   className = "",
   wrapperClassName = "",
 }: GalleryImageProps) {
@@ -36,13 +38,15 @@ export function GalleryImage({
   );
 
   return (
-    <div className={`relative h-full w-full overflow-hidden bg-[#E8E4DA] ${wrapperClassName}`}>
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 tibo-shimmer transition-opacity duration-300 ease-out ${
-          loaded ? "opacity-0" : "opacity-100"
-        }`}
-      />
+    <div className={`relative h-full w-full overflow-hidden bg-[#ECE8DF] ${wrapperClassName}`}>
+      {shimmer && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 tibo-shimmer transition-opacity duration-300 ease-out ${
+            loaded ? "opacity-0" : "opacity-100"
+          }`}
+        />
+      )}
       <img
         ref={handleImgRef}
         src={src}
