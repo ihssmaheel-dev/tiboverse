@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import type { Tibo } from "@/types/tibo";
-import { GITHUB_REPO_URL, TIBOS, formatTiboNumber } from "@/lib/tibos";
+import { TIBOS, formatTiboNumber } from "@/lib/tibos";
 import { saveDiscoveredSlug, updateTiboFavicon } from "@/lib/storage";
 import { BrandLogo } from "./BrandLogo";
-import { GitHubIcon } from "./GitHubIcon";
 import { SiteFooter } from "./SiteFooter";
 import { TiboCard } from "./TiboCard";
 
@@ -26,40 +26,37 @@ export function TiboDetailView({ tibo, prevTibo, nextTibo }: TiboDetailViewProps
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/92 px-4 backdrop-blur-md sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <Link href="/" className="hover:opacity-85 transition-opacity">
+          <Link href="/" className="inline-flex items-center hover:opacity-85 transition-opacity">
             <BrandLogo />
           </Link>
-          <span className="font-mono text-xs text-[#737069] tabular-nums">
+          <span className="inline-flex items-center font-mono text-[11px] leading-none text-[#737069] tabular-nums">
             {formatTiboNumber(tibo.id)}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-[13px] font-medium">
+        <nav className="flex items-center gap-2 text-[13px] font-medium">
           <Link
             href="/"
-            className="px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors"
+            className="inline-flex h-8 items-center px-2.5 text-[#6B675F] hover:text-[#171614] transition-colors"
           >
             All Tibos
           </Link>
           <Link
             href="/about"
-            className="px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors"
+            className="hidden sm:inline-flex h-8 items-center px-2.5 text-[#6B675F] hover:text-[#171614] transition-colors"
           >
             About
           </Link>
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="GitHub repository"
-            title="GitHub repository"
-            className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors"
+          <Link
+            href="/?add_tibo=1"
+            className="inline-flex h-8 items-center gap-1.5 bg-[#171614] px-3 text-xs font-medium text-[#FAF8F4] hover:bg-[#2B2926] transition-colors"
           >
-            <GitHubIcon className="h-3.5 w-3.5" />
-          </a>
-        </div>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Tibo</span>
+          </Link>
+        </nav>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">

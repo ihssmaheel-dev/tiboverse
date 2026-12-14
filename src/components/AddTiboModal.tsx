@@ -373,7 +373,7 @@ export function AddTiboModal({
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#171614]/10 px-5 py-3.5">
               <div>
-                <h2 className="text-sm font-semibold tracking-tight">Add a Tibo</h2>
+                <h2 className="font-display text-[15px] font-semibold tracking-tight">Add a Tibo</h2>
                 <p className="text-[11.5px] text-[#737069]">
                   Opens a GitHub PR for review. Once merged, your @username is credited.
                 </p>

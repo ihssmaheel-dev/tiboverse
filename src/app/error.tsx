@@ -20,7 +20,7 @@ export default function GlobalSegmentError({
         <p className="font-mono text-[11px] uppercase tracking-wider text-[#737069]">
           Multiverse Glitch
         </p>
-        <h1 className="mt-2 text-xl font-semibold tracking-tight">
+        <h1 className="font-display mt-2 text-xl font-semibold tracking-tight">
           Something went wrong.
         </h1>
         <p className="mt-2 text-xs leading-relaxed text-[#737069]">

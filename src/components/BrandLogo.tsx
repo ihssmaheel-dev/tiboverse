@@ -5,8 +5,8 @@ export function BrandLogo({ size = "md" }: { size?: "sm" | "md" }) {
       : "h-[22px] w-[22px] border border-[#171614]/15 bg-[#EAE6DC] object-cover shrink-0";
   const textClass =
     size === "sm"
-      ? "text-[15px] font-semibold tracking-[-0.025em] text-[#171614]"
-      : "text-[17px] font-semibold tracking-[-0.025em] text-[#171614]";
+      ? "font-display text-[15.5px] leading-none font-semibold tracking-[-0.025em] text-[#171614]"
+      : "font-display text-[18px] leading-none font-semibold tracking-[-0.03em] text-[#171614]";
 
   return (
     <span className="inline-flex items-center gap-2">

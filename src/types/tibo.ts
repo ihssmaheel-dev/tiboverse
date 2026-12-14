@@ -5,6 +5,7 @@ export interface Tibo {
   description: string;
   image: string;
   contributor?: string;
+  createdAt?: string;
 }
 
 export interface PendingTibo {

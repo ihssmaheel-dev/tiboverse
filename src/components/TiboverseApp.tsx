@@ -3,21 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Plus, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import type { PendingTibo, Tibo } from "@/types/tibo";
-import {
-  GITHUB_REPO_URL,
-  TIBOS,
-  formatTiboNumber,
-  isValidGitHubHandle,
-} from "@/lib/tibos";
+import { TIBOS, formatTiboNumber, isValidGitHubHandle } from "@/lib/tibos";
 import { BrandLogo } from "./BrandLogo";
 import { GalleryImage } from "./GalleryImage";
-import { GitHubIcon } from "./GitHubIcon";
 import {
   saveDiscoveredSlug,
   updateTiboFavicon,
-  useDiscoveredSlugs,
   useLocalPendingTibos,
 } from "@/lib/storage";
 import { TiboModal } from "./TiboModal";
@@ -62,7 +55,6 @@ export function TiboverseApp({
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const discovered = useDiscoveredSlugs();
   const localPending = useLocalPendingTibos();
   const [serverPending, setServerPending] = useState<PendingTibo[]>([]);
 
@@ -119,7 +111,7 @@ export function TiboverseApp({
       const h = window.innerHeight;
       const cols = w >= 1024 ? desktopCols : w >= 768 ? 6 : w >= 640 ? 5 : 3;
       const tileSize = Math.max(48, (w - 2 - (cols - 1)) / cols);
-      const chromeHeight = w >= 768 ? 186 : 216;
+      const chromeHeight = 114;
       const availableHeight = Math.max(320, h - chromeHeight);
       const rows = Math.min(16, Math.max(3, Math.ceil(availableHeight / (tileSize + 1))));
       setViewportGrid((prev) =>
@@ -290,35 +282,26 @@ export function TiboverseApp({
   };
 
   const totalCount = TIBOS.length;
-  const discoveredCount = discovered.filter((slug) =>
-    TIBOS.some((t) => t.slug === slug)
-  ).length;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
-      {/* Clean Single-Row Sticky Header */}
+      {/* Minimal Single-Row Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-[#171614]/10 bg-[#F7F5F0]/92 backdrop-blur-md">
         <div className="flex h-14 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleResetHome}
-              className="hover:opacity-85 transition-opacity cursor-pointer"
+              className="inline-flex items-center hover:opacity-85 transition-opacity cursor-pointer"
             >
               <BrandLogo />
             </button>
-            <span className="hidden sm:inline-flex items-center gap-1.5 border border-[#171614]/10 bg-[#EFECE5]/80 px-2 py-0.5 font-mono text-[11px] text-[#5F5C55] tabular-nums">
-              <span>
-                {totalCount} live
-              </span>
-              <span className="hidden md:inline text-[#171614]/25">·</span>
-              <span className="hidden md:inline text-[#737069]">
-                {discoveredCount}/{totalCount} seen
-              </span>
+            <span className="hidden sm:inline-flex items-center font-mono text-[11px] leading-none text-[#737069] tabular-nums">
+              {totalCount} {totalCount === 1 ? "Tibo" : "Tibos"}
             </span>
           </div>
 
-          <nav className="flex items-center gap-1 sm:gap-1.5 text-[13px] font-medium">
+          <nav className="flex items-center gap-1 sm:gap-2 text-[13px] font-medium">
             <AnimatePresence mode="wait" initial={false}>
               {searchOpen ? (
                 <motion.div
@@ -327,7 +310,7 @@ export function TiboverseApp({
                   animate={{ opacity: 1, width: "auto" }}
                   exit={{ opacity: 0, width: 32 }}
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex items-center gap-1.5 overflow-hidden border border-[#171614]/15 bg-[#EFECE5] px-2.5 py-1"
+                  className="flex h-8 items-center gap-1.5 overflow-hidden border border-[#171614]/15 bg-[#EFECE5] px-2.5"
                 >
                   <Search className="h-3.5 w-3.5 shrink-0 text-[#7A766D]" />
                   <input
@@ -342,7 +325,7 @@ export function TiboverseApp({
                     }}
                     autoFocus
                     aria-label="Search Tibos"
-                    placeholder="Search Tibo..."
+                    placeholder="Search..."
                     className="w-24 sm:w-36 bg-transparent text-xs text-[#171614] placeholder:text-[#7A766D] focus:outline-none"
                   />
                   <button
@@ -367,7 +350,7 @@ export function TiboverseApp({
                   transition={{ duration: 0.12 }}
                   onClick={() => setSearchOpen(true)}
                   aria-label="Search Tibos"
-                  className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/5 hover:text-[#171614] transition-colors cursor-pointer"
                 >
                   <Search className="h-3.5 w-3.5" />
                 </motion.button>
@@ -377,14 +360,14 @@ export function TiboverseApp({
             <button
               type="button"
               onClick={handleShuffle}
-              className="hidden sm:inline-block px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-8 items-center px-2.5 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
             >
               Shuffle
             </button>
             <button
               type="button"
               onClick={findPrimeActive ? exitFindPrime : startFindPrime}
-              className={`hidden md:inline-block px-2.5 py-1.5 transition-colors cursor-pointer ${
+              className={`hidden md:inline-flex h-8 items-center px-2.5 transition-colors cursor-pointer ${
                 findPrimeActive
                   ? "bg-[#171614] text-[#FCFBF8]"
                   : "text-[#6B675F] hover:text-[#171614]"
@@ -392,46 +375,27 @@ export function TiboverseApp({
             >
               Find Prime
             </button>
-            <Link
-              href="/about"
-              className="hidden sm:inline-block px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors"
-            >
-              About
-            </Link>
             <button
               type="button"
               onClick={handleRandom}
-              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center px-2 sm:px-2.5 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
             >
-              <span>Random</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              Random
             </button>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub repository"
-              title="GitHub repository"
-              className="inline-flex h-8 w-8 items-center justify-center text-[#6B675F] hover:bg-[#171614]/6 hover:text-[#171614] transition-colors"
+            <Link
+              href="/about"
+              className="hidden sm:inline-flex h-8 items-center px-2.5 text-[#6B675F] hover:text-[#171614] transition-colors"
             >
-              <GitHubIcon className="h-3.5 w-3.5" />
-            </a>
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              className="inline-flex h-8 items-center gap-1.5 bg-[#171614] px-3 sm:px-3.5 text-xs font-medium text-[#FAF8F4] hover:bg-[#2B2926] transition-all active:scale-[0.98] cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Tibo</span>
-            </button>
+              About
+            </Link>
 
-            <div className="hidden lg:flex h-8 items-center border border-[#171614]/14 bg-[#EFECE5]/80 text-xs text-[#6B675F]">
+            <div className="hidden lg:flex h-8 items-center border border-[#171614]/12 bg-[#FAF8F4] text-xs text-[#6B675F]">
               <button
                 type="button"
                 onClick={() => setDesktopCols((c) => Math.min(16, c + 1))}
                 aria-label="Zoom out grid"
                 title="Smaller tiles"
-                className="px-2 py-1 hover:bg-[#171614]/8 hover:text-[#171614] transition-colors cursor-pointer"
+                className="h-full px-2 hover:bg-[#171614]/5 hover:text-[#171614] transition-colors cursor-pointer"
               >
                 −
               </button>
@@ -443,42 +407,21 @@ export function TiboverseApp({
                 onClick={() => setDesktopCols((c) => Math.max(5, c - 1))}
                 aria-label="Zoom in grid"
                 title="Larger tiles"
-                className="px-2 py-1 hover:bg-[#171614]/8 hover:text-[#171614] transition-colors cursor-pointer"
+                className="h-full px-2 hover:bg-[#171614]/5 hover:text-[#171614] transition-colors cursor-pointer"
               >
                 +
               </button>
             </div>
-          </nav>
-        </div>
 
-        {/* Compact Mobile Controls Strip */}
-        <div className="flex items-center justify-between border-t border-[#171614]/8 px-4 py-1.5 text-xs font-medium md:hidden">
-          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={handleShuffle}
-              className="py-1 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer sm:hidden"
+              onClick={() => setAddModalOpen(true)}
+              className="ml-1 inline-flex h-8 items-center gap-1.5 bg-[#171614] px-3 text-xs font-medium text-[#FAF8F4] hover:bg-[#2B2926] transition-all active:scale-[0.98] cursor-pointer"
             >
-              Shuffle
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Tibo</span>
             </button>
-            <button
-              type="button"
-              onClick={findPrimeActive ? exitFindPrime : startFindPrime}
-              className={`px-2 py-0.5 transition-colors cursor-pointer ${
-                findPrimeActive
-                  ? "bg-[#171614] text-[#FCFBF8]"
-                  : "text-[#6B675F] hover:text-[#171614]"
-              }`}
-            >
-              Find Prime
-            </button>
-          </div>
-          <Link
-            href="/about"
-            className="py-1 text-[#6B675F] hover:text-[#171614] transition-colors sm:hidden"
-          >
-            About
-          </Link>
+          </nav>
         </div>
 
         <AnimatePresence>
@@ -513,27 +456,6 @@ export function TiboverseApp({
           )}
         </AnimatePresence>
       </header>
-
-      {/* Editorial Context Bar */}
-      <div className="border-b border-[#171614]/10 bg-[#FAF8F4]/75 px-4 py-2 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-          <p className="text-[#5F5C55]">
-            <span className="font-medium text-[#171614]">
-              One Tibo. Infinite possibilities.
-            </span>{" "}
-            <span className="hidden sm:inline text-[#737069]">
-              — Same warm beige wall, black T-shirt &amp; smile. Click any open slot to submit yours via PR.
-            </span>
-          </p>
-          <Link
-            href="/about"
-            className="inline-flex items-center gap-1 font-mono text-[11px] text-[#5F5C55] hover:text-[#171614] transition-colors"
-          >
-            <span>The Golden Rule</span>
-            <ArrowUpRight className="h-3 w-3" />
-          </Link>
-        </div>
-      </div>
 
       {/* Live Tibos + Pending Approval + Open Silhouette Slots */}
       <main className="flex-1 bg-[#E3DED2] p-[1px]">

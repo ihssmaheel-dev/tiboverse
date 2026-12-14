@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
+import { GITHUB_REPO_URL } from "@/lib/tibos";
 import { BrandLogo } from "./BrandLogo";
-import { GitHubIcon } from "./GitHubIcon";
 
 interface SiteFooterProps {
   onAddTibo?: () => void;
@@ -16,68 +14,65 @@ export function SiteFooter({
   showAboutLink = true,
 }: SiteFooterProps) {
   const linkClass =
-    "text-xs font-medium text-[#5F5C55] hover:text-[#171614] transition-colors";
+    "text-xs font-medium text-[#6B675F] hover:text-[#171614] transition-colors";
 
   return (
-    <footer className="border-t border-[#171614]/12 bg-[#EFECE5]/55 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <Link href="/" className="hover:opacity-85 transition-opacity">
-              <BrandLogo size="sm" />
-            </Link>
-            <span className="font-mono text-[11px] text-[#737069] tabular-nums">
-              {TIBOS.length} {TIBOS.length === 1 ? "Tibo" : "Tibos"}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-[#737069]">
-            One Tibo. Infinite possibilities. · Unofficial community experiment.
-          </p>
+    <footer className="border-t border-[#171614]/10 bg-[#F7F5F0] px-4 py-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <Link href="/" className="inline-flex items-center hover:opacity-85 transition-opacity">
+            <BrandLogo size="sm" />
+          </Link>
+          <span className="leading-none text-[#171614]/20" aria-hidden="true">
+            ·
+          </span>
+          <span className="text-xs leading-none text-[#737069]">
+            One Tibo. Infinite possibilities.
+          </span>
+          <span className="hidden md:inline leading-none text-[#171614]/20" aria-hidden="true">
+            ·
+          </span>
+          <span className="hidden md:inline text-[11px] leading-none text-[#8A867D]">
+            Not affiliated with Thibault Sottiaux or OpenAI.
+          </span>
         </div>
 
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          <nav
-            aria-label="Footer navigation"
-            className="flex flex-wrap items-center gap-x-5 gap-y-2"
-          >
-            {showHomeLink && (
-              <Link href="/" className={linkClass}>
-                All Tibos
-              </Link>
-            )}
-            {onAddTibo ? (
-              <button
-                type="button"
-                onClick={onAddTibo}
-                className={`${linkClass} cursor-pointer`}
-              >
-                Add Tibo
-              </button>
-            ) : (
-              <Link href="/?add_tibo=1" className={linkClass}>
-                Add Tibo
-              </Link>
-            )}
-            {showAboutLink && (
-              <Link href="/about" className={linkClass}>
-                About
-              </Link>
-            )}
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={`inline-flex items-center gap-1 ${linkClass}`}
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-x-5 gap-y-1.5"
+        >
+          {showHomeLink && (
+            <Link href="/" className={linkClass}>
+              All Tibos
+            </Link>
+          )}
+          {onAddTibo ? (
+            <button
+              type="button"
+              onClick={onAddTibo}
+              className={`${linkClass} cursor-pointer`}
             >
-              <GitHubIcon className="h-3.5 w-3.5" />
-              <span>GitHub</span>
-              <ArrowUpRight className="h-3 w-3 opacity-70" />
-            </a>
-          </nav>
-          <p className="text-[11px] text-[#8A867D]">
-            Not affiliated with Thibault Sottiaux or OpenAI.
-          </p>
-        </div>
+              Add Tibo
+            </button>
+          ) : (
+            <Link href="/?add_tibo=1" className={linkClass}>
+              Add Tibo
+            </Link>
+          )}
+          {showAboutLink && (
+            <Link href="/about" className={linkClass}>
+              About
+            </Link>
+          )}
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={linkClass}
+          >
+            GitHub
+          </a>
+        </nav>
       </div>
     </footer>
   );

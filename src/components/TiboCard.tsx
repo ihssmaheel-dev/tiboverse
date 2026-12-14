@@ -3,9 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Link2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  Check,
+  Download,
+  Link2,
+  X,
+} from "lucide-react";
 import type { Tibo } from "@/types/tibo";
-import { formatTiboNumber, isValidGitHubHandle } from "@/lib/tibos";
+import {
+  formatTiboDate,
+  formatTiboNumber,
+  isValidGitHubHandle,
+} from "@/lib/tibos";
 import { GalleryImage } from "./GalleryImage";
 
 interface TiboCardProps {
@@ -34,6 +47,7 @@ export function TiboCard({
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const linkCopied = copiedSlug === tibo.slug;
+  const formattedDate = formatTiboDate(tibo.createdAt);
 
   useEffect(() => {
     return () => {
@@ -73,15 +87,15 @@ export function TiboCard({
   };
 
   const pagerClass =
-    "inline-flex h-7 items-center gap-1.5 px-3 text-[11.5px] font-medium text-[#171614] hover:bg-[#171614] hover:text-[#FAF8F4] transition-colors cursor-pointer";
+    "inline-flex items-center gap-1.5 py-1 text-xs font-medium text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer";
 
   return (
     <article
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-[min(340px,calc(100vw-2rem))] md:w-[680px] md:max-w-[calc(100vw-2rem)] bg-[#FAF8F4] text-[#171614] border border-[#171614]/15 shadow-[0_28px_72px_-18px_rgba(23,22,20,0.34)] md:grid md:grid-cols-[284px_1fr]"
+      className="w-full max-w-[min(392px,calc(100vw-2rem))] bg-[#FFFEFB] p-3.5 text-[#171614] border border-[#171614]/10 shadow-[0_24px_64px_-16px_rgba(23,22,20,0.3)] sm:p-4 sm:-rotate-[0.75deg] hover:rotate-0 transition-transform duration-300 ease-out"
     >
-      {/* Left: Compact Crisp Square Portrait */}
-      <div className="aspect-square w-full overflow-hidden bg-[#EFECE4] border-b border-[#171614]/10 md:aspect-auto md:h-full md:border-b-0 md:border-r">
+      {/* Top Polaroid Square Portrait */}
+      <div className="aspect-square w-full overflow-hidden bg-[#EFECE4]">
         <GalleryImage
           key={tibo.slug}
           src={tibo.image}
@@ -90,26 +104,23 @@ export function TiboCard({
         />
       </div>
 
-      {/* Right: Sleek Compact Information & Controls */}
-      <div className="flex min-w-0 flex-col justify-between p-4 sm:p-5">
+      {/* Card Body */}
+      <div className="pt-3.5 px-1 pb-0.5">
         {/* Top Meta Bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-[#737069]">
-            <span className="font-mono font-medium text-[#171614] tabular-nums">
+            <span className="font-mono font-semibold text-[#171614] tabular-nums">
               {formatTiboNumber(tibo.id)}
             </span>
             {tibo.contributor && isValidGitHubHandle(tibo.contributor) && (
-              <>
-                <span className="text-[#171614]/25">·</span>
-                <a
-                  href={`https://github.com/${encodeURIComponent(tibo.contributor)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[#171614] underline decoration-[#171614]/20 underline-offset-2"
-                >
-                  @{tibo.contributor}
-                </a>
-              </>
+              <a
+                href={`https://github.com/${encodeURIComponent(tibo.contributor)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-[#171614] transition-colors"
+              >
+                @{tibo.contributor}
+              </a>
             )}
           </div>
 
@@ -119,7 +130,7 @@ export function TiboCard({
                 href={`/tibo/${tibo.slug}`}
                 aria-label={`Open ${tibo.name} page`}
                 title="Open standalone page"
-                className="inline-flex h-6 w-6 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors"
+                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#F3F0E8] hover:text-[#171614] transition-colors"
               >
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
@@ -129,7 +140,7 @@ export function TiboCard({
                 type="button"
                 onClick={onClose}
                 aria-label="Close card"
-                className="inline-flex h-6 w-6 items-center justify-center text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center text-[#6B675F] hover:bg-[#F3F0E8] hover:text-[#171614] transition-colors cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -140,29 +151,36 @@ export function TiboCard({
         {/* Title & Description */}
         <motion.div
           key={`meta-${tibo.slug}`}
-          initial={{ opacity: 0.6, y: 3 }}
+          initial={{ opacity: 0.65, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          className="my-auto py-2 text-left"
+          className="mt-2.5 text-left"
         >
-          <h2 className="truncate text-[22px] font-semibold tracking-[-0.025em] leading-tight text-[#171614]">
+          <h2 className="font-display text-[28px] font-semibold tracking-[-0.025em] leading-[1.12] text-[#171614] break-words">
             {tibo.name}
           </h2>
-          <p className="mt-2 line-clamp-2 text-[14px] leading-[1.5] text-[#171614]/82 break-words">
+          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-[#5F5C55] break-words">
             {tibo.description}
           </p>
         </motion.div>
 
-        {/* Actions & Segmented Pagination */}
-        <div className="border-t border-[#171614]/10 pt-3">
+        {/* Date Added + Actions + Minimal Pagination */}
+        <div className="mt-4 border-t border-[#171614]/8 pt-3">
+          {formattedDate && (
+            <div className="mb-3 flex items-center gap-1.5 text-xs text-[#737069]">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-[#8A867D]" />
+              <span>Added {formattedDate}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={handleCopyLink}
-              className={`inline-flex h-8 items-center justify-center gap-1.5 border text-xs font-medium transition-all active:scale-[0.98] cursor-pointer ${
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] text-xs font-medium transition-all active:scale-[0.98] cursor-pointer ${
                 linkCopied
-                  ? "border-[#171614] bg-[#EFECE4] text-[#171614]"
-                  : "border-[#171614]/18 bg-[#FCFBF8] text-[#171614] hover:border-[#171614] hover:bg-[#EFECE4]"
+                  ? "bg-[#E6E1D6] text-[#171614]"
+                  : "bg-[#F3F0E8] text-[#171614] hover:bg-[#EAE5DA]"
               }`}
             >
               {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
@@ -172,22 +190,22 @@ export function TiboCard({
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex h-8 items-center justify-center gap-1.5 bg-[#171614] text-xs font-medium text-[#FAF8F4] hover:opacity-90 transition-all active:scale-[0.98] cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] bg-[#171614] text-xs font-medium text-[#FAF8F4] hover:bg-[#2A2825] transition-all active:scale-[0.98] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Save
             </button>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between border border-[#171614]/15 bg-[#F4F1EA]">
+          <div className="mt-3 flex items-center justify-between pt-0.5">
             {onPrev ? (
-              <button type="button" onClick={onPrev} className={`${pagerClass} border-r border-[#171614]/12`}>
-                <ArrowLeft className="h-3 w-3" />
+              <button type="button" onClick={onPrev} className={pagerClass}>
+                <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Prev</span>
               </button>
             ) : prevHref ? (
-              <Link href={prevHref} className={`${pagerClass} border-r border-[#171614]/12`}>
-                <ArrowLeft className="h-3 w-3" />
+              <Link href={prevHref} className={pagerClass}>
+                <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Prev</span>
               </Link>
             ) : (
@@ -195,20 +213,20 @@ export function TiboCard({
             )}
 
             {typeof currentIndex === "number" && typeof totalCount === "number" && (
-              <span className="font-mono text-[11px] tabular-nums text-[#6B675F]">
-                {currentIndex + 1} <span className="text-[#171614]/30">/</span> {totalCount}
+              <span className="font-mono text-[11.5px] tabular-nums text-[#737069]">
+                {currentIndex + 1} / {totalCount}
               </span>
             )}
 
             {onNext ? (
-              <button type="button" onClick={onNext} className={`${pagerClass} border-l border-[#171614]/12`}>
+              <button type="button" onClick={onNext} className={pagerClass}>
                 <span>Next</span>
-                <ArrowRight className="h-3 w-3" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             ) : nextHref ? (
-              <Link href={nextHref} className={`${pagerClass} border-l border-[#171614]/12`}>
+              <Link href={nextHref} className={pagerClass}>
                 <span>Next</span>
-                <ArrowRight className="h-3 w-3" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
               <span />

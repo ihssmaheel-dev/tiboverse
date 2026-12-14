@@ -87,6 +87,10 @@ function validateTiboEntry(entry, label) {
   if (entry.contributor !== undefined && (typeof entry.contributor !== "string" || !GITHUB_HANDLE_RE.test(entry.contributor))) {
     fail(`${label}: invalid contributor "${String(entry.contributor)}".`);
   }
+  const dateField = entry.createdAt ?? entry.submittedAt;
+  if (dateField !== undefined && (typeof dateField !== "string" || Number.isNaN(Date.parse(dateField)))) {
+    fail(`${label}: invalid date "${String(dateField)}".`);
+  }
   const webpPath = path.join(PUBLIC_TIBOS_DIR, `${entry.slug}.webp`);
   if (!isValidWebpFile(webpPath)) {
     fail(`${label}: missing or invalid WebP file at public/tibos/${entry.slug}.webp.`);
@@ -184,6 +188,12 @@ function main() {
     seenNameKeys.add(nameKey);
 
     maxId += 1;
+    const rawDate =
+      typeof sub.createdAt === "string"
+        ? sub.createdAt
+        : typeof sub.submittedAt === "string"
+          ? sub.submittedAt.slice(0, 10)
+          : undefined;
     const entry = {
       id: maxId,
       slug: sub.slug,
@@ -191,6 +201,7 @@ function main() {
       description: sub.description.trim(),
       image: `/tibos/${sub.slug}.webp`,
       ...(sub.contributor ? { contributor: sub.contributor } : {}),
+      ...(rawDate ? { createdAt: rawDate } : {}),
     };
     compiled.push(entry);
     addedCount += 1;

@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#171614]">
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#171614]/10 bg-[#F7F5F0]/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-        <Link href="/" className="hover:opacity-85 transition-opacity">
+        <Link href="/" className="inline-flex items-center hover:opacity-85 transition-opacity">
           <BrandLogo />
         </Link>
         <Link
@@ -22,7 +22,7 @@ export default function NotFound() {
           <p className="font-mono text-[11px] uppercase tracking-wider text-[#737069]">
             404 · Uncharted Universe
           </p>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight">
+          <h1 className="font-display mt-2 text-xl font-semibold tracking-tight">
             This Tibo doesn&apos;t exist yet.
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-[#737069]">

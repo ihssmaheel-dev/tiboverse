@@ -65,6 +65,7 @@ export default async function TiboPage({ params }: TiboPageProps) {
     description: tibo.description,
     contentUrl: `${origin}${tibo.image}`,
     url: `${origin}/tibo/${tibo.slug}`,
+    ...(tibo.createdAt ? { datePublished: tibo.createdAt } : {}),
     ...(tibo.contributor
       ? {
           creator: {
