@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Plus } from "lucide-react";
-import { GITHUB_REPO_URL, TIBOS } from "@/lib/tibos";
+import { ArrowUpRight, Mail, Plus } from "lucide-react";
+import {
+  CONTACT_EMAIL,
+  CONTACT_X_HANDLE,
+  CONTACT_X_URL,
+  GITHUB_REPO_URL,
+  TIBOS,
+} from "@/lib/tibos";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ContributorAvatar } from "@/components/ContributorAvatar";
 import { GalleryImage } from "@/components/GalleryImage";
@@ -298,6 +304,49 @@ export default function AboutPage() {
                 <span>View Contributors</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Brand & Sponsor Inquiries */}
+        <section
+          id="sponsor"
+          className="mt-4 scroll-mt-20 rounded-[2px] border border-[#171614]/10 bg-[#FFFEFB] p-6 sm:p-7 shadow-[0_12px_32px_-16px_rgba(23,22,20,0.08)]"
+        >
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[#737069]">
+                Brand &amp; Sponsor Inquiries
+              </p>
+              <h2 className="font-display mt-1.5 text-lg font-semibold tracking-[-0.02em] sm:text-xl">
+                Feature your brand in the tiboverse.
+              </h2>
+              <p className="mt-2 text-[13.5px] leading-[1.6] text-[#5F5C55]">
+                Building a developer tool, AI product, or database? Reach out to
+                collaborate on a custom brand-themed Tibo in the grid with its
+                own permalink page and shareable card.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <a
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+                  "Brand Tibo / Sponsor Inquiry"
+                )}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[2px] bg-[#171614] px-4 text-xs font-medium text-[#FAF8F4] hover:bg-[#2A2825] transition-all active:scale-[0.98]"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{CONTACT_EMAIL}</span>
+              </a>
+              <a
+                href={CONTACT_X_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-[#171614]/15 bg-[#FCFBF8] px-4 text-xs font-medium text-[#171614] hover:border-[#171614]/40 hover:bg-[#EFECE4] transition-all active:scale-[0.98]"
+              >
+                <span>@{CONTACT_X_HANDLE} on X</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           </div>
         </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -856,6 +857,19 @@ export function AddTiboModal({
                     />
                   </div>
                 </form>
+              )}
+
+              {!loadingAuth && !submittedPr && (
+                <p className="mt-3.5 border-t border-[#171614]/8 pt-3 text-center text-[11px] text-[#8A867D]">
+                  Want a brand or featured Tibo?{" "}
+                  <Link
+                    href="/about#sponsor"
+                    onClick={handleSafeClose}
+                    className="font-medium text-[#171614] hover:underline underline-offset-2"
+                  >
+                    Get in touch
+                  </Link>
+                </p>
               )}
             </div>
           </motion.div>

@@ -71,6 +71,9 @@ export function SiteFooter({
               About
             </Link>
           )}
+          <Link href="/about#sponsor" className={linkClass}>
+            Sponsor
+          </Link>
           <a
             href={GITHUB_REPO_URL}
             target="_blank"

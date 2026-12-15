@@ -7,6 +7,10 @@ export const GITHUB_REPO_URL =
     ? `https://github.com/${configuredRepo}`
     : "https://github.com/ihssmaheel-dev/tiboverse";
 
+export const CONTACT_EMAIL = "contacttiboverse@gmail.com";
+export const CONTACT_X_HANDLE = "ihssmaheel";
+export const CONTACT_X_URL = `https://x.com/${CONTACT_X_HANDLE}`;
+
 export const TIBOS: Tibo[] = tibosData as Tibo[];
 
 const GITHUB_HANDLE_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
