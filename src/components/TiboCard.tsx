@@ -19,6 +19,7 @@ import {
   buildShareOnXUrl,
   formatTiboDate,
   formatTiboNumber,
+  isSafeHttpUrl,
   isValidGitHubHandle,
 } from "@/lib/tibos";
 import { exportPolaroidCardPng } from "@/lib/cardExport";
@@ -159,7 +160,12 @@ export function TiboCard({
                   <span className="truncate">@{contributorHandle}</span>
                 </Link>
               ))}
-            {isToday && (
+            {tibo.featured && (
+              <span className="shrink-0 rounded-[2px] border border-[#171614]/20 bg-[#171614] px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-wider text-[#FAF8F4]">
+                {tibo.sponsorLabel?.trim() || "Featured"}
+              </span>
+            )}
+            {isToday && !tibo.featured && (
               <span className="shrink-0 rounded-[2px] border border-[#171614]/12 bg-[#F3F0E8] px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-wider text-[#171614]">
                 Today
               </span>
@@ -206,9 +212,9 @@ export function TiboCard({
           </p>
         </motion.div>
 
-        {/* Date Added + Share on X + Actions + Minimal Pagination */}
+        {/* Date Added + Partner / Share on X + Actions + Minimal Pagination */}
         <div className="mt-4 border-t border-[#171614]/8 pt-3">
-          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-[#737069]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#737069]">
             {formattedDate ? (
               <div className="flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5 shrink-0 text-[#8A867D]" />
@@ -217,15 +223,28 @@ export function TiboCard({
             ) : (
               <span />
             )}
-            <a
-              href={buildShareOnXUrl(tibo)}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-xs font-medium text-[#6B675F] hover:bg-[#F3F0E8] hover:text-[#171614] transition-colors"
-            >
-              <span>Share on X</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </a>
+            <div className="flex items-center gap-3">
+              {isSafeHttpUrl(tibo.sponsorUrl) && (
+                <a
+                  href={isSafeHttpUrl(tibo.sponsorUrl) ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-xs font-medium text-[#171614] hover:bg-[#F3F0E8] transition-colors"
+                >
+                  <span>Visit partner</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </a>
+              )}
+              <a
+                href={buildShareOnXUrl(tibo)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-xs font-medium text-[#6B675F] hover:bg-[#F3F0E8] hover:text-[#171614] transition-colors"
+              >
+                <span>Share on X</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">

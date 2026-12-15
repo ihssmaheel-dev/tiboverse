@@ -3,17 +3,20 @@ import { notFound } from "next/navigation";
 import {
   TIBOS,
   formatTiboNumber,
+  getPreRenderedSlugs,
   getPublicSiteOrigin,
   getTiboBySlug,
 } from "@/lib/tibos";
 import { TiboDetailView } from "@/components/TiboDetailView";
+
+export const revalidate = 86400;
 
 interface TiboPageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
-  return TIBOS.map((tibo) => ({ slug: tibo.slug }));
+  return getPreRenderedSlugs(TIBOS, 150).map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: TiboPageProps): Promise<Metadata> {

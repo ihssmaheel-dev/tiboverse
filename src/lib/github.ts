@@ -175,6 +175,20 @@ export function getBlockedGitHubHandles(): Set<string> {
   );
 }
 
+/** Repo owner + optional ADMIN_GITHUB_HANDLES bypass submission rate caps */
+export function isAdminSubmitter(login: string, repoOwner: string): boolean {
+  const normalized = login.trim().toLowerCase();
+  if (!normalized) return false;
+  if (normalized === repoOwner.trim().toLowerCase()) return true;
+
+  const raw = process.env.ADMIN_GITHUB_HANDLES?.trim();
+  if (!raw) return false;
+  return raw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .some((handle) => isValidGitHubHandle(handle) && handle === normalized);
+}
+
 /** Verify RIFF....WEBP container header */
 export function isValidWebpBuffer(buf: Buffer): boolean {
   if (buf.length < 16) return false;

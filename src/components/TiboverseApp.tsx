@@ -4,13 +4,15 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Plus, Search, X } from "lucide-react";
+import { ArrowUpDown, Plus, Search, X } from "lucide-react";
 import type { PendingTibo, Tibo } from "@/types/tibo";
 import {
   TIBOS,
+  type TiboSortOrder,
   formatTiboNumber,
   isTiboAddedToday,
   isValidGitHubHandle,
+  sortTibosForDisplay,
 } from "@/lib/tibos";
 import { BrandLogo } from "./BrandLogo";
 import { GalleryImage } from "./GalleryImage";
@@ -21,6 +23,7 @@ import {
   updateTiboFavicon,
   useBestPrimeMs,
   useLocalPendingTibos,
+  useWithdrawnSlugs,
 } from "@/lib/storage";
 import { TiboModal } from "./TiboModal";
 import { AddTiboModal } from "./AddTiboModal";
@@ -113,6 +116,8 @@ function TiboSilhouette({
   );
 }
 
+const GRID_BATCH_SIZE = 150;
+
 export function TiboverseApp({
   initialSlug = null,
   initialAddOpen = false,
@@ -122,9 +127,12 @@ export function TiboverseApp({
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [contributorFilter, setContributorFilter] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<TiboSortOrder>("newest");
+  const [visibleLimit, setVisibleLimit] = useState<number>(GRID_BATCH_SIZE);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const localPending = useLocalPendingTibos();
+  const withdrawnSlugs = useWithdrawnSlugs();
   const [serverPending, setServerPending] = useState<PendingTibo[]>([]);
 
   const [selectedSlug, setSelectedSlug] = useState<string | null>(initialSlug);
@@ -289,27 +297,42 @@ export function TiboverseApp({
 
     if (shuffledOrder) {
       const orderMap = new Map(shuffledOrder.map((id, idx) => [id, idx]));
-      base = [...base].sort(
+      return [...base].sort(
         (a, b) => (orderMap.get(a.id) ?? a.id) - (orderMap.get(b.id) ?? b.id)
       );
     }
 
-    return base;
-  }, [contributorFilter, query, shuffledOrder]);
+    return sortTibosForDisplay(base, sortOrder);
+  }, [contributorFilter, query, shuffledOrder, sortOrder]);
 
-  // All merged pending/queued items excluding any already live
+  const displayedTibos = useMemo(
+    () =>
+      findPrimeActive
+        ? visibleTibos
+        : visibleTibos.slice(0, visibleLimit),
+    [findPrimeActive, visibleLimit, visibleTibos]
+  );
+
+  const hasMoreTibos = !findPrimeActive && visibleTibos.length > displayedTibos.length;
+
+  // All merged pending/queued items excluding live or freshly withdrawn slugs
   const allPendingTibos = useMemo(() => {
     const liveSlugs = new Set(TIBOS.map((t) => t.slug));
+    const withdrawnSet = new Set(withdrawnSlugs);
     const seen = new Set<string>();
     const merged: PendingTibo[] = [];
     for (const item of [...serverPending, ...localPending]) {
-      if (!liveSlugs.has(item.slug) && !seen.has(item.slug)) {
+      if (
+        !liveSlugs.has(item.slug) &&
+        !withdrawnSet.has(item.slug) &&
+        !seen.has(item.slug)
+      ) {
         seen.add(item.slug);
         merged.push(item);
       }
     }
     return merged;
-  }, [localPending, serverPending]);
+  }, [localPending, serverPending, withdrawnSlugs]);
 
   // Filter pending Tibos alongside live Tibos during search / contributor filter
   const pendingTibos = useMemo(() => {
@@ -334,14 +357,25 @@ export function TiboverseApp({
 
   // Fill remaining row + viewport height + at least 1 extra open silhouette row
   const openSlotCount = useMemo(() => {
-    if (query.trim() || contributorFilter || findPrimeActive) return 0;
+    if (query.trim() || contributorFilter || findPrimeActive || hasMoreTibos) {
+      return 0;
+    }
     const cols = viewportGrid?.cols ?? desktopCols;
     const viewportRows = viewportGrid?.rows ?? 6;
-    const filled = visibleTibos.length + pendingTibos.length;
+    const filled = displayedTibos.length + pendingTibos.length;
     const minRowsForContent = Math.ceil((filled + cols) / cols);
     const targetRows = Math.max(viewportRows, minRowsForContent);
     return Math.max(0, targetRows * cols - filled);
-  }, [contributorFilter, desktopCols, findPrimeActive, pendingTibos.length, query, viewportGrid, visibleTibos.length]);
+  }, [
+    contributorFilter,
+    desktopCols,
+    displayedTibos.length,
+    findPrimeActive,
+    hasMoreTibos,
+    pendingTibos.length,
+    query,
+    viewportGrid,
+  ]);
 
   const selectedTibo = useMemo(
     () => (selectedSlug ? TIBOS.find((t) => t.slug === selectedSlug) ?? null : null),
@@ -628,6 +662,24 @@ export function TiboverseApp({
               About
             </Link>
 
+            <button
+              type="button"
+              onClick={() => {
+                stopRoulette();
+                setShuffledOrder(null);
+                setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"));
+              }}
+              title={
+                sortOrder === "newest"
+                  ? "Showing newest first (after Prime & Featured) — click for oldest first"
+                  : "Showing oldest first (after Prime & Featured) — click for newest first"
+              }
+              className="hidden sm:inline-flex h-8 items-center gap-1 rounded-[2px] px-2 text-[#6B675F] hover:text-[#171614] transition-colors cursor-pointer"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              <span>{sortOrder === "newest" ? "Newest" : "Oldest"}</span>
+            </button>
+
             <div className="hidden lg:flex h-8 items-center overflow-hidden rounded-[2px] border border-[#171614]/12 bg-[#FAF8F4] text-xs text-[#6B675F]">
               <button
                 type="button"
@@ -665,6 +717,14 @@ export function TiboverseApp({
             <MobileNavMenu
               className="md:hidden"
               items={[
+                {
+                  label: sortOrder === "newest" ? "Sort: Newest" : "Sort: Oldest",
+                  onClick: () => {
+                    stopRoulette();
+                    setShuffledOrder(null);
+                    setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"));
+                  },
+                },
                 { label: "Random", onClick: handleRandom },
                 { label: "Shuffle", onClick: handleShuffle },
                 {
@@ -777,10 +837,10 @@ export function TiboverseApp({
             className="grid grid-cols-3 gap-[2px] sm:grid-cols-5 md:grid-cols-6 lg:[grid-template-columns:repeat(var(--tibo-cols-desktop,14),minmax(0,1fr))]"
           >
             {/* Live Approved Tibos */}
-            {visibleTibos.map((tibo, index) => (
+            {displayedTibos.map((tibo, index) => (
               <motion.button
                 key={tibo.slug}
-                layout="position"
+                layout={displayedTibos.length <= 120 ? "position" : false}
                 transition={{
                   layout: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
                 }}
@@ -798,7 +858,12 @@ export function TiboverseApp({
                   loading={index < 42 ? "eager" : "lazy"}
                   wrapperClassName="transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                 />
-                {!findPrimeActive && isTiboAddedToday(tibo.createdAt, todayDateKey) && (
+                {!findPrimeActive && tibo.featured && (
+                  <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-[2px] bg-[#171614]/88 px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
+                    {tibo.sponsorLabel?.trim() || "Featured"}
+                  </span>
+                )}
+                {!findPrimeActive && !tibo.featured && isTiboAddedToday(tibo.createdAt, todayDateKey) && (
                   <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-[2px] bg-[#171614]/84 px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-[#FAF8F4]">
                     Today
                   </span>
@@ -860,34 +925,40 @@ export function TiboverseApp({
                 );
               })}
 
-            {/* Open Silhouette Slots (+ Add Tibo) */}
-            {Array.from({ length: openSlotCount }).map((_, idx) => {
-              const slotNum = formatTiboNumber(
-                visibleTibos.length + pendingTibos.length + idx + 1
-              );
-              return (
-                <button
-                  key={`open-slot-${idx}`}
-                  type="button"
-                  onClick={() => setAddModalOpen(true)}
-                  aria-label={`Claim open slot ${slotNum}`}
-                  className="group relative aspect-square w-full overflow-hidden rounded-[2px] bg-[#F3F0E9] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
-                >
-                  <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]">
-                    <TiboSilhouette eager={idx < 48} />
-                  </div>
-                  <span className="pointer-events-none absolute top-1.5 left-1.5 font-mono text-[9px] text-[#8E897E]/55 tabular-nums transition-opacity duration-150 group-hover:opacity-0">
-                    {slotNum}
+            {/* Open Silhouettes (+ Add Tibo, no slot reservation numbers) */}
+            {Array.from({ length: openSlotCount }).map((_, idx) => (
+              <button
+                key={`open-slot-${idx}`}
+                type="button"
+                onClick={() => setAddModalOpen(true)}
+                aria-label="Add a Tibo"
+                className="group relative aspect-square w-full overflow-hidden rounded-[2px] bg-[#F3F0E9] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#171614] cursor-pointer"
+              >
+                <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]">
+                  <TiboSilhouette eager={idx < 48} />
+                </div>
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 ease-out group-hover:opacity-100">
+                  <span className="inline-flex scale-95 items-center gap-1 rounded-[2px] bg-[#171614] px-2 py-1 text-[10.5px] font-medium text-[#FAF8F4] shadow-sm transition-transform duration-200 ease-out group-hover:scale-100">
+                    <Plus className="h-3 w-3" />
+                    Add
                   </span>
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-all duration-200 ease-out group-hover:opacity-100">
-                    <span className="inline-flex scale-95 items-center gap-1 rounded-[2px] bg-[#171614] px-2 py-1 text-[10.5px] font-medium text-[#FAF8F4] shadow-sm transition-transform duration-200 ease-out group-hover:scale-100">
-                      <Plus className="h-3 w-3" />
-                      Claim
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {hasMoreTibos && (
+          <div className="flex justify-center bg-[#F7F5F0] py-6">
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((n) => n + GRID_BATCH_SIZE)}
+              className="inline-flex h-9 items-center gap-2 rounded-[2px] border border-[#171614]/15 bg-[#FFFEFB] px-5 text-xs font-medium text-[#171614] hover:border-[#171614]/40 hover:bg-[#EFECE4] transition-colors cursor-pointer"
+            >
+              <span>
+                Load more ({visibleTibos.length - displayedTibos.length} remaining)
+              </span>
+            </button>
           </div>
         )}
       </main>
@@ -920,6 +991,9 @@ export function TiboverseApp({
         }}
         onSubmitted={(item) => {
           setServerPending((prev) => [item, ...prev.filter((p) => p.slug !== item.slug)]);
+        }}
+        onWithdrawn={(slug) => {
+          setServerPending((prev) => prev.filter((p) => p.slug !== slug));
         }}
         pendingTibos={allPendingTibos}
         authError={authError}

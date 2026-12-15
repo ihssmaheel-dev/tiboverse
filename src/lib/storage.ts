@@ -5,6 +5,7 @@ import type { PendingTibo } from "@/types/tibo";
 
 const DISCOVERED_KEY = "tiboverse:discovered:v1";
 const PENDING_KEY = "tiboverse:pending:v1";
+const WITHDRAWN_KEY = "tiboverse:withdrawn:v1";
 const BEST_PRIME_KEY = "tiboverse:find-prime-best:v1";
 const STORAGE_EVENT = "tiboverse:storage-change";
 
@@ -14,6 +15,8 @@ let cachedRawDiscovered: string | null = null;
 let cachedParsedDiscovered: string[] = EMPTY_LIST;
 let cachedRawPending: string | null = null;
 let cachedParsedPending: PendingTibo[] = EMPTY_PENDING;
+let cachedRawWithdrawn: string | null = null;
+let cachedParsedWithdrawn: string[] = EMPTY_LIST;
 
 function emitStorageChange() {
   if (typeof window !== "undefined") {
@@ -123,6 +126,91 @@ export function saveLocalPendingTibo(item: PendingTibo): void {
     cachedRawPending = raw;
     cachedParsedPending = next;
     window.localStorage.setItem(PENDING_KEY, raw);
+    emitStorageChange();
+  } catch {
+    // ignore
+  }
+}
+
+export function removeLocalPendingTibo(slug: string): void {
+  if (typeof window === "undefined") return;
+  const existing = loadLocalPendingTibos();
+  const next = existing.filter((p) => p.slug !== slug);
+  if (next.length === existing.length) return;
+  try {
+    const raw = JSON.stringify(next);
+    cachedRawPending = raw;
+    cachedParsedPending = next;
+    window.localStorage.setItem(PENDING_KEY, raw);
+    emitStorageChange();
+  } catch {
+    // ignore
+  }
+}
+
+interface WithdrawnEntry {
+  slug: string;
+  until: number;
+}
+
+function readWithdrawnEntries(): WithdrawnEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(WITHDRAWN_KEY);
+    if (!raw) return [];
+    const now = Date.now();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (e): e is WithdrawnEntry =>
+            Boolean(e) &&
+            typeof e.slug === "string" &&
+            typeof e.until === "number" &&
+            e.until > now
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function loadWithdrawnSlugs(): string[] {
+  if (typeof window === "undefined") return EMPTY_LIST;
+  try {
+    const raw = window.localStorage.getItem(WITHDRAWN_KEY);
+    if (raw === cachedRawWithdrawn) return cachedParsedWithdrawn;
+    cachedRawWithdrawn = raw;
+    if (!raw) {
+      cachedParsedWithdrawn = EMPTY_LIST;
+      return cachedParsedWithdrawn;
+    }
+    const entries = readWithdrawnEntries();
+    cachedParsedWithdrawn = entries.length > 0 ? entries.map((e) => e.slug) : EMPTY_LIST;
+    return cachedParsedWithdrawn;
+  } catch {
+    return EMPTY_LIST;
+  }
+}
+
+export function useWithdrawnSlugs(): string[] {
+  return useSyncExternalStore(
+    subscribeStorage,
+    loadWithdrawnSlugs,
+    () => EMPTY_LIST
+  );
+}
+
+/** Hide a withdrawn slug briefly while /api/pending's edge cache refreshes */
+export function markSlugWithdrawn(slug: string): void {
+  if (typeof window === "undefined") return;
+  const until = Date.now() + 5 * 60 * 1000;
+  const existing = readWithdrawnEntries().filter((e) => e.slug !== slug);
+  const next = [{ slug, until }, ...existing].slice(0, 20);
+  try {
+    const raw = JSON.stringify(next);
+    cachedRawWithdrawn = raw;
+    cachedParsedWithdrawn = next.map((e) => e.slug);
+    window.localStorage.setItem(WITHDRAWN_KEY, raw);
     emitStorageChange();
   } catch {
     // ignore

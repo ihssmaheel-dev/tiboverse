@@ -10,7 +10,9 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
+  Loader2,
   LogOut,
+  Trash2,
   X,
 } from "lucide-react";
 import { GitHubIcon } from "./GitHubIcon";
@@ -26,7 +28,11 @@ import {
   normalizeTiboNameKey,
   slugifyTiboName,
 } from "@/lib/tibos";
-import { saveLocalPendingTibo } from "@/lib/storage";
+import {
+  markSlugWithdrawn,
+  removeLocalPendingTibo,
+  saveLocalPendingTibo,
+} from "@/lib/storage";
 import { useModalBehavior } from "@/lib/useModalBehavior";
 
 interface AuthUser {
@@ -38,6 +44,7 @@ interface AddTiboModalProps {
   open: boolean;
   onClose: () => void;
   onSubmitted: (item: PendingTibo) => void;
+  onWithdrawn?: (slug: string) => void;
   pendingTibos?: PendingTibo[];
   authError?: string | null;
 }
@@ -182,6 +189,7 @@ export function AddTiboModal({
   open,
   onClose,
   onSubmitted,
+  onWithdrawn,
   pendingTibos = [],
   authError,
 }: AddTiboModalProps) {
@@ -202,6 +210,7 @@ export function AddTiboModal({
   const [showAlignGuide, setShowAlignGuide] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [withdrawingSlug, setWithdrawingSlug] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submittedPr, setSubmittedPr] = useState<PendingTibo | null>(null);
 
@@ -212,8 +221,50 @@ export function AddTiboModal({
   const turnstileWidgetIdRef = useRef<string | null>(null);
 
   const handleSafeClose = useCallback(() => {
-    if (!submitting) onClose();
-  }, [submitting, onClose]);
+    if (!submitting && !withdrawingSlug) onClose();
+  }, [submitting, withdrawingSlug, onClose]);
+
+  const myWaitingTibos = useMemo(() => {
+    if (!user) return [];
+    const loginLower = user.login.toLowerCase();
+    return pendingTibos.filter(
+      (item) =>
+        item.status !== "queued" &&
+        typeof item.prNumber === "number" &&
+        item.contributor.toLowerCase() === loginLower
+    );
+  }, [pendingTibos, user]);
+
+  const handleWithdrawPending = async (item: PendingTibo) => {
+    if (!item.prNumber || withdrawingSlug) return;
+    setError(null);
+    setWithdrawingSlug(item.slug);
+    try {
+      const res = await fetch("/api/withdraw-tibo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prNumber: item.prNumber }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        ok?: boolean;
+      };
+      if (!res.ok || !json.ok) {
+        setError(json.error ?? "Could not withdraw submission.");
+        return;
+      }
+      removeLocalPendingTibo(item.slug);
+      markSlugWithdrawn(item.slug);
+      onWithdrawn?.(item.slug);
+      if (submittedPr?.slug === item.slug) {
+        setSubmittedPr(null);
+      }
+    } catch {
+      setError("Network error while withdrawing submission.");
+    } finally {
+      setWithdrawingSlug(null);
+    }
+  };
 
   useModalBehavior(open, modalRef, handleSafeClose);
 
@@ -511,7 +562,7 @@ export function AddTiboModal({
               <div>
                 <h2 className="font-display text-[15px] font-semibold tracking-tight">Add a Tibo</h2>
                 <p className="text-[11.5px] text-[#737069]">
-                  Opens a GitHub PR for review. Once merged, your @username is credited.
+                  Opens a GitHub PR for review. Max 2 waiting · 3/day.
                 </p>
               </div>
               <button
@@ -610,6 +661,21 @@ export function AddTiboModal({
                       Share on X
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
+                    {submittedPr.prNumber && (
+                      <button
+                        type="button"
+                        onClick={() => void handleWithdrawPending(submittedPr)}
+                        disabled={withdrawingSlug === submittedPr.slug}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-red-900/25 bg-[#FCFBF8] px-3.5 text-xs font-medium text-red-900 hover:bg-red-50 disabled:opacity-50 transition-colors cursor-pointer"
+                      >
+                        {withdrawingSlug === submittedPr.slug ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        <span>Withdraw</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -621,6 +687,11 @@ export function AddTiboModal({
                       Done
                     </button>
                   </div>
+                  {error && (
+                    <p className="rounded-[2px] border border-red-900/20 bg-red-50 px-3 py-2 text-xs text-red-900">
+                      {error}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <form
@@ -654,6 +725,47 @@ export function AddTiboModal({
                       Sign out
                     </button>
                   </div>
+
+                  {/* Signed-in user's own Waiting submissions (withdrawable) */}
+                  {myWaitingTibos.length > 0 && (
+                    <div className="rounded-[2px] border border-[#171614]/10 bg-[#F4F1EA] px-3 py-2">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-[#737069]">
+                        Your waiting submissions ({myWaitingTibos.length})
+                      </p>
+                      <div className="mt-1.5 space-y-1.5">
+                        {myWaitingTibos.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between gap-2 rounded-[2px] border border-[#171614]/10 bg-[#FCFBF8] px-2.5 py-1.5 text-xs"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate font-medium text-[#171614]">
+                                {item.name}
+                              </span>
+                              {item.prNumber && (
+                                <span className="shrink-0 font-mono text-[10.5px] text-[#8A867D]">
+                                  #{item.prNumber}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleWithdrawPending(item)}
+                              disabled={withdrawingSlug !== null}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[#171614]/15 px-2 py-0.5 text-[11px] font-medium text-[#6B675F] hover:border-red-900/40 hover:bg-red-50 hover:text-red-900 disabled:opacity-50 transition-colors cursor-pointer"
+                            >
+                              {withdrawingSlug === item.slug ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3 w-3" />
+                              )}
+                              <span>Withdraw</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Side-by-side Reference & Upload */}
                   <div className="grid grid-cols-2 gap-3">

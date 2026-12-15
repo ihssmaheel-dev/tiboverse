@@ -59,8 +59,8 @@ const GOLDEN_RULES = [
 const CONTRIBUTION_STEPS = [
   {
     step: "01",
-    title: "Pick an open silhouette",
-    detail: "Click any empty slot on the grid and sign in with GitHub.",
+    title: "Submit a variation",
+    detail: "Click Add Tibo or any silhouette and sign in with GitHub.",
   },
   {
     step: "02",

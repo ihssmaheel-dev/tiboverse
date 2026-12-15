@@ -30,8 +30,66 @@ export function getPublicSiteOrigin(): string {
   return "http://localhost:3000";
 }
 
+export type TiboSortOrder = "newest" | "oldest";
+
 export function isValidGitHubHandle(handle: string): boolean {
   return GITHUB_HANDLE_RE.test(handle);
+}
+
+export function isSafeHttpUrl(raw?: string): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    // ignore malformed URL
+  }
+  return null;
+}
+
+/**
+ * Keep #001 Prime first and featured/sponsored Tibos pinned immediately after,
+ * sorting all remaining community entries either newest-first or oldest-first.
+ */
+export function sortTibosForDisplay(
+  tibos: Tibo[],
+  order: TiboSortOrder = "newest"
+): Tibo[] {
+  const isPrime = (t: Tibo) => t.slug === "prime" || t.id === 1;
+  return [...tibos].sort((a, b) => {
+    const aPrime = isPrime(a);
+    const bPrime = isPrime(b);
+    if (aPrime !== bPrime) return aPrime ? -1 : 1;
+
+    const aFeatured = Boolean(a.featured);
+    const bFeatured = Boolean(b.featured);
+    if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
+    if (aFeatured && bFeatured) return a.id - b.id;
+
+    return order === "newest" ? b.id - a.id : a.id - b.id;
+  });
+}
+
+/**
+ * Cap build-time static params (Prime + featured + newest entries) so builds
+ * stay fast even at 10,000+ Tibos while older pages cache on-demand via ISR.
+ */
+export function getPreRenderedSlugs(
+  tibos: Tibo[] = TIBOS,
+  maxTotal = 150
+): string[] {
+  const ordered = sortTibosForDisplay(tibos, "newest");
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const tibo of ordered) {
+    if (seen.has(tibo.slug)) continue;
+    seen.add(tibo.slug);
+    result.push(tibo.slug);
+    if (result.length >= maxTotal) break;
+  }
+  return result;
 }
 
 export function getGitHubAvatarUrl(handle: string, size = 96): string {

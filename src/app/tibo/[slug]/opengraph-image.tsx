@@ -2,14 +2,20 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { formatTiboNumber, getTiboBySlug, TIBOS } from "@/lib/tibos";
+import {
+  TIBOS,
+  formatTiboNumber,
+  getPreRenderedSlugs,
+  getTiboBySlug,
+} from "@/lib/tibos";
 
+export const revalidate = 86400;
 export const alt = "Tiboverse portrait card";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export function generateStaticParams() {
-  return TIBOS.map((tibo) => ({ slug: tibo.slug }));
+  return getPreRenderedSlugs(TIBOS, 150).map((slug) => ({ slug }));
 }
 
 function renderFallbackCard(label: string) {

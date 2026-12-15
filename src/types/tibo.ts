@@ -6,6 +6,9 @@ export interface Tibo {
   image: string;
   contributor?: string;
   createdAt?: string;
+  featured?: boolean;
+  sponsorLabel?: string;
+  sponsorUrl?: string;
 }
 
 export interface PendingTibo {

@@ -14,6 +14,7 @@ const RESERVED_SLUGS = new Set([
   "api",
   "about",
   "auth",
+  "contributors",
   "favicon",
   "icon",
   "index",
@@ -94,6 +95,25 @@ function validateTiboEntry(entry, label) {
   const webpPath = path.join(PUBLIC_TIBOS_DIR, `${entry.slug}.webp`);
   if (!isValidWebpFile(webpPath)) {
     fail(`${label}: missing or invalid WebP file at public/tibos/${entry.slug}.webp.`);
+  }
+  if (entry.featured !== undefined && typeof entry.featured !== "boolean") {
+    fail(`${label}: featured must be a boolean.`);
+  }
+  if (entry.sponsorLabel !== undefined && (typeof entry.sponsorLabel !== "string" || entry.sponsorLabel.trim().length > 24)) {
+    fail(`${label}: sponsorLabel must be a string up to 24 chars.`);
+  }
+  if (entry.sponsorUrl !== undefined) {
+    if (typeof entry.sponsorUrl !== "string") {
+      fail(`${label}: sponsorUrl must be a string.`);
+    }
+    try {
+      const parsed = new URL(entry.sponsorUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        fail(`${label}: sponsorUrl must use http or https.`);
+      }
+    } catch {
+      fail(`${label}: invalid sponsorUrl "${entry.sponsorUrl}".`);
+    }
   }
 }
 
@@ -202,6 +222,13 @@ function main() {
       image: `/tibos/${sub.slug}.webp`,
       ...(sub.contributor ? { contributor: sub.contributor } : {}),
       ...(rawDate ? { createdAt: rawDate } : {}),
+      ...(sub.featured === true ? { featured: true } : {}),
+      ...(typeof sub.sponsorLabel === "string" && sub.sponsorLabel.trim()
+        ? { sponsorLabel: sub.sponsorLabel.trim() }
+        : {}),
+      ...(typeof sub.sponsorUrl === "string" && sub.sponsorUrl.trim()
+        ? { sponsorUrl: sub.sponsorUrl.trim() }
+        : {}),
     };
     compiled.push(entry);
     addedCount += 1;

@@ -8,6 +8,7 @@ import {
   getBlockedGitHubHandles,
   getRepoConfig,
   githubApi,
+  isAdminSubmitter,
   isSameOriginRequest,
   isValidGitHubHandle,
   isValidWebpBuffer,
@@ -26,8 +27,8 @@ import type { Tibo } from "@/types/tibo";
 
 const MAX_IMAGE_BYTES = 500 * 1024; // 500 KB upload limit
 const MAX_REQUEST_BYTES = 768 * 1024; // Reject oversized multipart bodies early
-const MAX_OPEN_PRS_PER_USER = 3;
-const MAX_DAILY_SUBMISSIONS_PER_USER = 10;
+const MAX_OPEN_PRS_PER_USER = 2;
+const MAX_DAILY_SUBMISSIONS_PER_USER = 3;
 const MAX_GLOBAL_OPEN_PRS = 50;
 const MAX_RECENT_REJECTED_PRS = 3;
 const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -80,28 +81,32 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = getClientIp(request);
-  const ipLimit = await checkRateLimit(
-    `submit:ip:${ip}`,
-    IP_MAX_SUBMISSIONS,
-    IP_WINDOW_MS
-  );
-  if (!ipLimit.allowed) {
-    return noStoreError(
-      `Too many submissions from this network. Please wait ${ipLimit.retryAfterSec}s.`,
-      429
-    );
-  }
+  const isBypassedAdmin = isAdminSubmitter(user.login, repoCfg.owner);
 
-  const userCooldown = await checkRateLimit(
-    `submit:user:${normalizedLogin}`,
-    1,
-    COOLDOWN_MS
-  );
-  if (!userCooldown.allowed) {
-    return noStoreError(
-      `Please wait ${userCooldown.retryAfterSec}s before submitting another Tibo.`,
-      429
+  if (!isBypassedAdmin) {
+    const ipLimit = await checkRateLimit(
+      `submit:ip:${ip}`,
+      IP_MAX_SUBMISSIONS,
+      IP_WINDOW_MS
     );
+    if (!ipLimit.allowed) {
+      return noStoreError(
+        `Too many submissions from this network. Please wait ${ipLimit.retryAfterSec}s.`,
+        429
+      );
+    }
+
+    const userCooldown = await checkRateLimit(
+      `submit:user:${normalizedLogin}`,
+      1,
+      COOLDOWN_MS
+    );
+    if (!userCooldown.allowed) {
+      return noStoreError(
+        `Please wait ${userCooldown.retryAfterSec}s before submitting another Tibo.`,
+        429
+      );
+    }
   }
 
   const lockAcquired = await acquireInFlightLock(`submit:${normalizedLogin}`, 30_000);
@@ -253,75 +258,79 @@ export async function POST(request: NextRequest) {
         429
       );
     }
-    if (userOpenCount >= MAX_OPEN_PRS_PER_USER) {
-      return noStoreError(
-        `You already have ${MAX_OPEN_PRS_PER_USER} Tibos waiting for approval.`,
-        429
-      );
-    }
-    if (latestUserPrMs > 0 && nowMs - latestUserPrMs < COOLDOWN_MS) {
-      const waitSec = Math.ceil((COOLDOWN_MS - (nowMs - latestUserPrMs)) / 1000);
-      return noStoreError(
-        `Please wait ${waitSec}s before submitting another Tibo.`,
-        429
-      );
-    }
 
-    // 2. Enforce 10 submissions per 24h per user + check rapid rejected-PR spam
-    const closedPrsRes = await githubApi<PrSummary[]>(
-      `/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
-      token
-    );
-    if (!closedPrsRes.ok || !Array.isArray(closedPrsRes.data)) {
-      console.error("submit-tibo: Failed to query closed PRs:", closedPrsRes.status);
-      return noStoreError("Could not verify daily submission quota. Please try again.", 502);
-    }
-
-    let rejectedRecent = 0;
-    for (const pr of closedPrsRes.data) {
-      const sameOriginBranch =
-        pr.head?.repo?.full_name?.toLowerCase() === expectedRepoFullName;
-      if (
-        !sameOriginBranch ||
-        !pr.head?.ref?.startsWith("tibo/") ||
-        !pr.title.toLowerCase().endsWith(userTagLower)
-      ) {
-        continue;
+    if (!isBypassedAdmin) {
+      if (userOpenCount >= MAX_OPEN_PRS_PER_USER) {
+        return noStoreError(
+          `You already have ${MAX_OPEN_PRS_PER_USER} Tibos waiting for approval.`,
+          429
+        );
+      }
+      if (latestUserPrMs > 0 && nowMs - latestUserPrMs < COOLDOWN_MS) {
+        const waitSec = Math.ceil((COOLDOWN_MS - (nowMs - latestUserPrMs)) / 1000);
+        return noStoreError(
+          `Please wait ${waitSec}s before submitting another Tibo.`,
+          429
+        );
       }
 
-      const prRef = pr.head?.ref ?? "";
-      if (seenUserPrRefs.has(prRef)) continue;
-      seenUserPrRefs.add(prRef);
-
-      const createdMs = Date.parse(pr.created_at);
-      if (Number.isFinite(createdMs) && createdMs >= cutoff24h) {
-        userRecentCreatedMs.push(createdMs);
+      // 2. Enforce 3 submissions per 24h per user + check rapid rejected-PR spam
+      const closedPrsRes = await githubApi<PrSummary[]>(
+        `/repos/${owner}/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
+        token
+      );
+      if (!closedPrsRes.ok || !Array.isArray(closedPrsRes.data)) {
+        console.error("submit-tibo: Failed to query closed PRs:", closedPrsRes.status);
+        return noStoreError("Could not verify daily submission quota. Please try again.", 502);
       }
 
-      if (pr.merged_at === null) {
-        const updatedMs = Date.parse(pr.updated_at ?? pr.created_at);
-        if (Number.isFinite(updatedMs) && updatedMs >= cutoff24h) {
-          rejectedRecent += 1;
+      let rejectedRecent = 0;
+      for (const pr of closedPrsRes.data) {
+        const sameOriginBranch =
+          pr.head?.repo?.full_name?.toLowerCase() === expectedRepoFullName;
+        if (
+          !sameOriginBranch ||
+          !pr.head?.ref?.startsWith("tibo/") ||
+          !pr.title.toLowerCase().endsWith(userTagLower)
+        ) {
+          continue;
+        }
+
+        const prRef = pr.head?.ref ?? "";
+        if (seenUserPrRefs.has(prRef)) continue;
+        seenUserPrRefs.add(prRef);
+
+        const createdMs = Date.parse(pr.created_at);
+        if (Number.isFinite(createdMs) && createdMs >= cutoff24h) {
+          userRecentCreatedMs.push(createdMs);
+        }
+
+        const isSelfWithdrawn = pr.title.toLowerCase().startsWith("[withdrawn]");
+        if (pr.merged_at === null && !isSelfWithdrawn) {
+          const updatedMs = Date.parse(pr.updated_at ?? pr.created_at);
+          if (Number.isFinite(updatedMs) && updatedMs >= cutoff24h) {
+            rejectedRecent += 1;
+          }
         }
       }
-    }
 
-    if (rejectedRecent >= MAX_RECENT_REJECTED_PRS) {
-      return noStoreError(
-        "Your recent submissions were not approved. Please try again tomorrow.",
-        429
-      );
-    }
+      if (rejectedRecent >= MAX_RECENT_REJECTED_PRS) {
+        return noStoreError(
+          "Your recent submissions were not approved. Please try again tomorrow.",
+          429
+        );
+      }
 
-    if (userRecentCreatedMs.length >= MAX_DAILY_SUBMISSIONS_PER_USER) {
-      userRecentCreatedMs.sort((a, b) => b - a);
-      const nthMostRecentMs = userRecentCreatedMs[MAX_DAILY_SUBMISSIONS_PER_USER - 1];
-      const remainingMs = Math.max(60_000, nthMostRecentMs + DAILY_WINDOW_MS - nowMs);
-      const remainingHours = Math.ceil(remainingMs / (60 * 60 * 1000));
-      return noStoreError(
-        `Daily limit reached (${MAX_DAILY_SUBMISSIONS_PER_USER} submissions per 24 hours). Try again in ~${remainingHours}h.`,
-        429
-      );
+      if (userRecentCreatedMs.length >= MAX_DAILY_SUBMISSIONS_PER_USER) {
+        userRecentCreatedMs.sort((a, b) => b - a);
+        const nthMostRecentMs = userRecentCreatedMs[MAX_DAILY_SUBMISSIONS_PER_USER - 1];
+        const remainingMs = Math.max(60_000, nthMostRecentMs + DAILY_WINDOW_MS - nowMs);
+        const remainingHours = Math.ceil(remainingMs / (60 * 60 * 1000));
+        return noStoreError(
+          `Daily limit reached (${MAX_DAILY_SUBMISSIONS_PER_USER} submissions per 24 hours). Try again in ~${remainingHours}h.`,
+          429
+        );
+      }
     }
 
     // 2. Fetch base branch SHA

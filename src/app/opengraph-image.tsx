@@ -152,7 +152,7 @@ export default async function OpenGraphImage() {
             }}
           >
             <span>Same wall · Same pose</span>
-            <span style={{ color: "#171614", fontWeight: 600 }}>+ Claim a slot</span>
+            <span style={{ color: "#171614", fontWeight: 600 }}>+ Add a Tibo</span>
           </div>
         </div>
 
@@ -169,48 +169,32 @@ export default async function OpenGraphImage() {
         >
           {rows.map((row, rIdx) => (
             <div key={rIdx} style={{ display: "flex", gap: 2 }}>
-              {row.map((cell, cIdx) => {
-                const slotIndex = rIdx * GRID_COLS + cIdx + 1;
-                return (
-                  <div
-                    key={cIdx}
-                    style={{
-                      display: "flex",
-                      width: 152,
-                      height: 152,
-                      backgroundColor: cell.isLive ? "#EFECE5" : "#F3F0E9",
-                      overflow: "hidden",
-                      position: "relative",
-                    }}
-                  >
-                    {cell.src ? (
-                      <img
-                        src={cell.src}
-                        width={152}
-                        height={152}
-                        alt={cell.label ?? "Open Tibo slot"}
-                        style={{
-                          objectFit: "cover",
-                          opacity: cell.isLive ? 1 : 0.16,
-                        }}
-                      />
-                    ) : null}
-                    {!cell.isLive ? (
-                      <div
-                        style={{
-                          position: "absolute",
-                          top: 8,
-                          left: 10,
-                          fontSize: 12,
-                          color: "rgba(23,22,20,0.34)",
-                        }}
-                      >
-                        {`#${String(slotIndex).padStart(3, "0")}`}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
+              {row.map((cell, cIdx) => (
+                <div
+                  key={cIdx}
+                  style={{
+                    display: "flex",
+                    width: 152,
+                    height: 152,
+                    backgroundColor: cell.isLive ? "#EFECE5" : "#F3F0E9",
+                    overflow: "hidden",
+                    position: "relative",
+                  }}
+                >
+                  {cell.src ? (
+                    <img
+                      src={cell.src}
+                      width={152}
+                      height={152}
+                      alt={cell.label ?? "Open Tibo silhouette"}
+                      style={{
+                        objectFit: "cover",
+                        opacity: cell.isLive ? 1 : 0.16,
+                      }}
+                    />
+                  ) : null}
+                </div>
+              ))}
             </div>
           ))}
         </div>
