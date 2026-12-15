@@ -12,6 +12,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ContributorAvatar } from "@/components/ContributorAvatar";
 import { GalleryImage } from "@/components/GalleryImage";
 import { MobileNavMenu } from "@/components/MobileNavMenu";
+import { PromptCopyBox } from "@/components/PromptCopyBox";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
@@ -42,16 +43,16 @@ const GOLDEN_RULES = [
     detail: "Same warm beige wall and soft indoor lighting.",
   },
   {
-    title: "Keep the uniform",
-    detail: "Same matte black T-shirt and shoulder line.",
+    title: "Keep the silhouette",
+    detail: "Same matte black T-shirt (or a clean, subtle costume tweak) and shoulder line.",
   },
   {
     title: "Keep the pose",
     detail: "Same head tilt, camera framing, and smile.",
   },
   {
-    title: "Change one thing",
-    detail: "Alter the age, hair, style, or species — nothing else.",
+    title: "Change cleanly",
+    detail: "Alter hair, age, species, accessories, or subtle attire — stay recognizable.",
   },
 ];
 
@@ -245,6 +246,10 @@ export default function AboutPage() {
                 </li>
               ))}
             </ul>
+
+            <div className="mt-5 border-t border-[#171614]/8 pt-4">
+              <PromptCopyBox collapsible defaultOpen={false} />
+            </div>
           </div>
 
           {/* 2: How Submissions Work */}

@@ -159,3 +159,23 @@ export function buildShareOnXUrl(tibo: Pick<Tibo, "id" | "name" | "slug">, origi
   const text = `${formatTiboNumber(tibo.id)} ${tibo.name} in the tiboverse.`;
   return `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(tiboUrl)}`;
 }
+
+export const TIBO_PROMPT_PLACEHOLDER =
+  "[DESCRIBE HOW YOU WANT IT — e.g. bald head, retro glasses, or a subtle costume/tee]";
+
+/**
+ * Builds an image-editing prompt that locks the Golden Rule framing, wall,
+ * lighting, and recognizable likeness while allowing clean, subtle costume or style edits.
+ */
+export function buildTiboGenerationPrompt(idea?: string): string {
+  const variation = idea?.trim() || TIBO_PROMPT_PLACEHOLDER;
+  return [
+    "Edit the attached reference portrait photo.",
+    "STRICTLY LOCK THESE RULES:",
+    "- Keep the exact same warm beige indoor wall background and soft natural ambient lighting.",
+    "- Keep the exact same 1:1 square selfie framing, camera distance, head tilt, shoulder posture, and friendly smile.",
+    "- Keep the outfit minimal (matte black crew-neck T-shirt by default), unless the variation calls for a costume or shirt change—if changed, keep it subtle, clean, and fitted to the exact same bust-up silhouette.",
+    `- ONLY apply this variation: ${variation}`,
+    "Keep him clearly recognizable and match the casual candid selfie photo quality of the original image. No studio background, no cluttered scene, no dramatic color grading, and no watermarks.",
+  ].join("\n");
+}

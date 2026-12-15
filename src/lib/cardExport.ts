@@ -218,11 +218,18 @@ export async function exportPolaroidCardPng(tibo: Tibo): Promise<void> {
   const brandW = ctx.measureText(brandText).width;
   ctx.fillText(brandText, photoX + photoSize - brandW, footerTextY);
 
+  await canvasToPngAndDownload(canvas, `${tibo.slug}-card.png`);
+}
+
+async function canvasToPngAndDownload(
+  canvas: HTMLCanvasElement,
+  filename: string
+): Promise<void> {
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => {
         if (result) resolve(result);
-        else reject(new Error("Could not encode PNG card."));
+        else reject(new Error("Could not encode PNG image."));
       },
       "image/png"
     );
@@ -231,9 +238,33 @@ export async function exportPolaroidCardPng(tibo: Tibo): Promise<void> {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `${tibo.slug}-card.png`;
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Download Tibo Prime reference portrait as a universal PNG for AI generators.
+ */
+export async function downloadPrimeReferencePng(): Promise<void> {
+  try {
+    const img = await loadImage("/tibos/prime.webp");
+    const size = Math.max(img.naturalWidth || 640, img.naturalHeight || 640);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas context unavailable.");
+    ctx.drawImage(img, 0, 0, size, size);
+    await canvasToPngAndDownload(canvas, "tibo-prime-reference.png");
+  } catch {
+    const anchor = document.createElement("a");
+    anchor.href = "/tibos/prime.webp";
+    anchor.download = "tibo-prime-reference.webp";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  }
 }

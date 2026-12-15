@@ -14,8 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { GitHubIcon } from "./GitHubIcon";
+import { PromptCopyBox } from "./PromptCopyBox";
 import { SlideToSubmit } from "./SlideToSubmit";
 import type { PendingTibo } from "@/types/tibo";
+import { downloadPrimeReferencePng } from "@/lib/cardExport";
 import {
   RESERVED_SLUGS,
   TIBOS,
@@ -546,8 +548,8 @@ export function AddTiboModal({
                       Sign in with GitHub to contribute
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[#737069]">
-                      Keep the beige wall, matte black T-shirt, head tilt, and smile.
-                      Only change the variation.
+                      Keep the beige wall, head tilt, smile, and clean silhouette.
+                      Keep variations recognizable.
                     </p>
                   </div>
                   <div className="pt-1">
@@ -566,6 +568,9 @@ export function AddTiboModal({
                         <code>GITHUB_REPO_TOKEN</code> in <code>.env.local</code> to enable live PR submissions.
                       </p>
                     )}
+                  </div>
+                  <div className="pt-1 text-left">
+                    <PromptCopyBox collapsible defaultOpen={false} />
                   </div>
                 </div>
               ) : submittedPr ? (
@@ -657,15 +662,15 @@ export function AddTiboModal({
                         <p className="text-[11px] font-medium text-[#737069]">
                           Reference (pose &amp; wall)
                         </p>
-                        <a
-                          href="/tibos/prime.webp"
-                          download="tibo-prime-reference.webp"
-                          title="Download reference portrait"
-                          className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-[10.5px] font-medium text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors"
+                        <button
+                          type="button"
+                          onClick={() => void downloadPrimeReferencePng()}
+                          title="Download reference portrait as PNG"
+                          className="inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 text-[10.5px] font-medium text-[#6B675F] hover:bg-[#EFECE4] hover:text-[#171614] transition-colors cursor-pointer"
                         >
                           <Download className="h-3 w-3" />
                           <span>Save ref</span>
-                        </a>
+                        </button>
                       </div>
                       <div className="aspect-square w-full overflow-hidden rounded-[2px] border border-[#171614]/12 bg-[#EFECE4]">
                         <img
@@ -748,6 +753,13 @@ export function AddTiboModal({
                       />
                     </div>
                   </div>
+
+                  {/* AI Prompt Helper */}
+                  <PromptCopyBox
+                    collapsible
+                    defaultOpen={false}
+                    showSaveRefButton={false}
+                  />
 
                   {/* Fields */}
                   <div className="space-y-3">
