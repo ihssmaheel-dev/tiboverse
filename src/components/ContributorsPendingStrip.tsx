@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { PendingTibo } from "@/types/tibo";
-import { isValidGitHubHandle } from "@/lib/tibos";
+import { TIBOS, isValidGitHubHandle } from "@/lib/tibos";
+import { useLocalPendingTibos, useWithdrawnSlugs } from "@/lib/storage";
 import { ContributorAvatar } from "./ContributorAvatar";
 
 export function ContributorsPendingStrip() {
-  const [pending, setPending] = useState<PendingTibo[]>([]);
+  const [serverPending, setServerPending] = useState<PendingTibo[]>([]);
+  const localPending = useLocalPendingTibos();
+  const withdrawnSlugs = useWithdrawnSlugs();
 
   useEffect(() => {
     let active = true;
@@ -15,9 +18,7 @@ export function ContributorsPendingStrip() {
       .then((r) => r.json())
       .then((data: { pending?: PendingTibo[] }) => {
         if (active && Array.isArray(data.pending)) {
-          setPending(
-            data.pending.filter((item) => item.prUrl.startsWith("https://github.com/"))
-          );
+          setServerPending(data.pending);
         }
       })
       .catch(() => {});
@@ -25,6 +26,25 @@ export function ContributorsPendingStrip() {
       active = false;
     };
   }, []);
+
+  const pending = useMemo(() => {
+    const liveSlugs = new Set(TIBOS.map((t) => t.slug));
+    const withdrawnSet = new Set(withdrawnSlugs);
+    const seen = new Set<string>();
+    const list: PendingTibo[] = [];
+    for (const item of [...serverPending, ...localPending]) {
+      if (
+        !liveSlugs.has(item.slug) &&
+        !withdrawnSet.has(item.slug) &&
+        !seen.has(item.slug) &&
+        item.prUrl.startsWith("https://github.com/")
+      ) {
+        seen.add(item.slug);
+        list.push(item);
+      }
+    }
+    return list;
+  }, [localPending, serverPending, withdrawnSlugs]);
 
   if (pending.length === 0) return null;
 

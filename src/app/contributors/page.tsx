@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Plus } from "lucide-react";
-import {
-  TIBOS,
-  formatTiboNumber,
-  getContributorsSummary,
-} from "@/lib/tibos";
+import { Plus } from "lucide-react";
+import { TIBOS, getContributorsSummary } from "@/lib/tibos";
 import { BrandLogo } from "@/components/BrandLogo";
-import { ContributorAvatar } from "@/components/ContributorAvatar";
+import { ContributorsGrid } from "@/components/ContributorsGrid";
 import { ContributorsPendingStrip } from "@/components/ContributorsPendingStrip";
-import { GalleryImage } from "@/components/GalleryImage";
 import { MobileNavMenu } from "@/components/MobileNavMenu";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -97,102 +92,7 @@ export default function ContributorsPage() {
           </p>
         </div>
 
-        {/* Tight Responsive Grid of Simple Contributor Cards */}
-        <section className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {contributors.map((entry, idx) => {
-            const maxVisible = 5;
-            const hasOverflow = entry.tibos.length > maxVisible;
-            const visibleThumbs = hasOverflow
-              ? entry.tibos.slice(0, maxVisible - 1)
-              : entry.tibos;
-            const overflowCount = hasOverflow
-              ? entry.tibos.length - (maxVisible - 1)
-              : 0;
-
-            return (
-              <article
-                key={entry.handle}
-                className="rounded-[2px] border border-[#171614]/12 bg-[#FFFEFB] p-3.5 transition-colors hover:border-[#171614]/30"
-              >
-                {/* Header: Avatar + Handle + Rank/Count */}
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Link
-                      href={`/?contributor=${encodeURIComponent(entry.handle)}`}
-                      className="shrink-0 hover:opacity-90 transition-opacity"
-                    >
-                      <ContributorAvatar handle={entry.handle} size={36} />
-                    </Link>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/?contributor=${encodeURIComponent(entry.handle)}`}
-                        className="block truncate text-[13.5px] font-semibold tracking-[-0.01em] text-[#171614] hover:underline underline-offset-4"
-                      >
-                        @{entry.handle}
-                      </Link>
-                      <a
-                        href={`https://github.com/${encodeURIComponent(entry.handle)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] text-[#737069] hover:text-[#171614] transition-colors"
-                      >
-                        <span>GitHub</span>
-                        <ArrowUpRight className="h-2.5 w-2.5" />
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-right font-mono tabular-nums">
-                    <span className="block text-[11px] font-semibold text-[#171614]">
-                      {entry.count} {entry.count === 1 ? "Tibo" : "Tibos"}
-                    </span>
-                    <span className="block text-[10px] text-[#8A867D]">
-                      #{String(idx + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Bottom Strip: Compact Thumbnails + Filter Action */}
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#171614]/8 pt-2.5">
-                  <div className="flex items-center gap-1">
-                    {visibleThumbs.map((tibo) => (
-                      <Link
-                        key={tibo.slug}
-                        href={`/tibo/${tibo.slug}`}
-                        title={`${formatTiboNumber(tibo.id)} ${tibo.name}`}
-                        className="group relative h-8 w-8 sm:h-9 sm:w-9 shrink-0 overflow-hidden rounded-[2px] border border-[#171614]/12 bg-[#EFECE4]"
-                      >
-                        <GalleryImage
-                          src={tibo.image}
-                          alt={tibo.name}
-                          wrapperClassName="transition-transform duration-200 group-hover:scale-105"
-                        />
-                      </Link>
-                    ))}
-                    {overflowCount > 0 && (
-                      <Link
-                        href={`/?contributor=${encodeURIComponent(entry.handle)}`}
-                        title={`View all ${entry.count} Tibos by @${entry.handle}`}
-                        className="inline-flex h-8 min-w-8 sm:h-9 sm:min-w-9 items-center justify-center rounded-[2px] border border-[#171614]/14 bg-[#F3F0E8] px-1.5 font-mono text-[11px] font-medium text-[#171614] hover:border-[#171614]/40 transition-colors tabular-nums"
-                      >
-                        +{overflowCount}
-                      </Link>
-                    )}
-                  </div>
-
-                  <Link
-                    href={`/?contributor=${encodeURIComponent(entry.handle)}`}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[2px] bg-[#F3F0E8] px-2.5 text-[11.5px] font-medium text-[#171614] hover:bg-[#E8E3D7] transition-colors"
-                  >
-                    <span>View grid</span>
-                    <ArrowUpRight className="h-3 w-3 text-[#6B675F]" />
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-
+        <ContributorsGrid contributors={contributors} />
         <ContributorsPendingStrip />
       </main>
 
