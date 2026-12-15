@@ -16,5 +16,14 @@
     "image": "/tibos/grandpabo.webp",
     "contributor": "ihssmaheel-dev",
     "createdAt": "2026-12-13"
+  },
+  {
+    "id": 3,
+    "slug": "chubibo",
+    "name": "Chubibo",
+    "description": "Expanded context window",
+    "image": "/tibos/chubibo.webp",
+    "contributor": "ihssmaheel-dev",
+    "createdAt": "2026-12-14"
   }
 ]
