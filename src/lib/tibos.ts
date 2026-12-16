@@ -304,25 +304,27 @@ export function buildShareOnXUrl(tibo: Pick<Tibo, "id" | "name" | "slug">, origi
 }
 
 export const TIBO_PROMPT_PLACEHOLDER =
-  "[DESCRIBE HOW YOU WANT IT — e.g. bald head, retro glasses, or a subtle costume/tee]";
+  "[DESCRIBE YOUR VARIATION — e.g., completely bald head, tiny round glasses, or a subtle astronaut suit]";
 
 /**
- * Builds an image-editing prompt that locks the Golden Rule framing, wall,
- * lighting, and recognizable likeness while allowing clean, subtle costume or style edits.
+ * Builds a structured image-editing + copy prompt that locks the Golden Rule
+ * framing, wall, lighting, and likeness while generating ready-to-paste submission text.
  */
 export function buildTiboGenerationPrompt(idea?: string): string {
   const variation = idea?.trim() || TIBO_PROMPT_PLACEHOLDER;
   return [
-    "Edit the attached reference portrait photo.",
-    "STRICTLY LOCK THESE RULES:",
-    "- Keep the exact same warm beige indoor wall background and soft natural ambient lighting.",
-    "- Keep the exact same 1:1 square selfie framing, camera distance, head tilt, shoulder posture, and friendly smile.",
-    "- Keep the outfit minimal (matte black crew-neck T-shirt by default), unless the variation calls for a costume or shirt change—if changed, keep it subtle, clean, and fitted to the exact same bust-up silhouette.",
-    `- ONLY apply this variation: ${variation}`,
-    "Keep him clearly recognizable and match the casual candid selfie photo quality of the original image. No studio background, no cluttered scene, no dramatic color grading, and no watermarks.",
+    "Edit the attached reference portrait photo into a clean Tiboverse variation.",
     "",
-    "Also suggest matching submission text:",
-    '- Tibo Name (2-28 chars, punchy name like "Grandpabo", "Baldibo", or "Chubibo" — no links or hashtags)',
-    '- Short Description (4-80 chars, witty one-liner like "Remembering when prompts took three business days." — no links or hashtags)',
+    `VARIATION TO APPLY: ${variation}`,
+    "",
+    "STRICTLY LOCK THESE INVARIANTS (DO NOT CHANGE):",
+    "- Background & Lighting: Keep the exact same plain warm beige indoor wall, soft ambient room light, and natural wall shadow.",
+    "- Framing & Pose: Keep the exact same 1:1 square selfie crop, camera distance, eye contact, slight head tilt, shoulder posture, and friendly smile.",
+    "- Outfit: Keep the matte black crew-neck T-shirt by default; only change the shirt/costume if the variation asks for it, and keep any outfit change subtle, clean, and fitted to the same bust-up silhouette.",
+    "- Likeness & Realism: Keep his face unmistakably recognizable as the same person. Match the casual, candid webcam/selfie photo quality — no studio gloss, no cluttered background, no heavy color grading, no text overlays, and no watermarks.",
+    "",
+    "READY-TO-PASTE SUBMISSION TEXT (reply right below the image):",
+    'Tibo Name: <2-28 chars, 1-2 words tailored directly to the variation and ending in "-bo" or "Tibo" (e.g., "Grandpabo", "Baldibo", "Chubibo", "Cyber Tibo") — plain text only, no quotes, links, or #>',
+    'Short Description: <4-80 chars, clever dry one-liner matching both the visual variation and Tibo\'s calm, playful dev-culture personality (e.g., "Less hair. More compute." or "Remembering when prompts took three business days.") — plain text only, no generic filler, no quotes, links, @mentions, or #>',
   ].join("\n");
 }
