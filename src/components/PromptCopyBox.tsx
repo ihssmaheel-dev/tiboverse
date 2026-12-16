@@ -115,7 +115,7 @@ export function PromptCopyBox({
             />
           </label>
 
-          <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-[2px] border border-[#171614]/10 bg-[#FCFBF8] p-2.5 font-mono text-[10.5px] leading-[1.45] text-[#171614]/85 select-all">
+          <pre className="max-h-44 overflow-y-auto whitespace-pre-wrap rounded-[2px] border border-[#171614]/10 bg-[#FCFBF8] p-2.5 font-mono text-[10.5px] leading-[1.45] text-[#171614]/85 select-all">
             {promptText}
           </pre>
 

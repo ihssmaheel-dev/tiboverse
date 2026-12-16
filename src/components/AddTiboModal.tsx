@@ -21,12 +21,13 @@ import { SlideToSubmit } from "./SlideToSubmit";
 import type { PendingTibo } from "@/types/tibo";
 import { downloadPrimeReferencePng } from "@/lib/cardExport";
 import {
-  RESERVED_SLUGS,
   TIBOS,
   formatTiboNumber,
   getPublicSiteOrigin,
   normalizeTiboNameKey,
   slugifyTiboName,
+  validateTiboDescription,
+  validateTiboName,
 } from "@/lib/tibos";
 import {
   markSlugWithdrawn,
@@ -414,17 +415,14 @@ export function AddTiboModal({
     setTurnstileToken(null);
   };
 
-  const duplicateReason = useMemo(() => {
+  const nameValidationError = useMemo(() => {
     const trimmed = name.trim();
-    if (trimmed.length < 2) return null;
+    if (!trimmed) return null;
+    const ruleError = validateTiboName(trimmed);
+    if (ruleError) return ruleError;
+
     const candidateSlug = slugifyTiboName(trimmed);
     const candidateKey = normalizeTiboNameKey(trimmed);
-    if (!candidateSlug || !candidateKey) {
-      return "Use letters or numbers in the name.";
-    }
-    if (RESERVED_SLUGS.has(candidateSlug)) {
-      return "This name is reserved. Please pick another.";
-    }
     const existingLive = TIBOS.find(
       (t) => t.slug === candidateSlug || normalizeTiboNameKey(t.name) === candidateKey
     );
@@ -440,19 +438,30 @@ export function AddTiboModal({
     return null;
   }, [name, pendingTibos]);
 
+  const descriptionValidationError = useMemo(() => {
+    const trimmed = description.trim();
+    if (!trimmed) return null;
+    return validateTiboDescription(trimmed);
+  }, [description]);
+
   const isFormReady =
     Boolean(imageBlob) &&
     name.trim().length >= 2 &&
-    !duplicateReason &&
+    !nameValidationError &&
     description.trim().length >= 4 &&
+    !descriptionValidationError &&
     (!turnstileSiteKey || Boolean(turnstileToken));
 
   const validateBeforeSubmit = (): boolean => {
     if (formRef.current && !formRef.current.reportValidity()) {
       return false;
     }
-    if (duplicateReason) {
-      setError(duplicateReason);
+    if (nameValidationError) {
+      setError(nameValidationError);
+      return false;
+    }
+    if (descriptionValidationError) {
+      setError(descriptionValidationError);
       return false;
     }
     if (!imageBlob) {
@@ -898,14 +907,18 @@ export function AddTiboModal({
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Baldibo"
                         className={`mt-1 w-full rounded-[2px] border bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:outline-none ${
-                          duplicateReason
+                          nameValidationError
                             ? "border-[#B91C1C] focus:border-[#B91C1C]"
                             : "border-[#171614]/15 focus:border-[#171614]"
                         }`}
                       />
-                      {duplicateReason && (
+                      {nameValidationError ? (
                         <span className="mt-1 block text-[11px] text-[#B91C1C]">
-                          {duplicateReason}
+                          {nameValidationError}
+                        </span>
+                      ) : (
+                        <span className="mt-1 block text-[10.5px] text-[#8A867D]">
+                          2–28 chars, max 4 words · no links, emails, or @mentions
                         </span>
                       )}
                     </label>
@@ -932,8 +945,21 @@ export function AddTiboModal({
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="e.g. Less hair. More compute."
-                        className="mt-1 w-full rounded-[2px] border border-[#171614]/15 bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:border-[#171614] focus:outline-none"
+                        className={`mt-1 w-full rounded-[2px] border bg-[#FCFBF8] px-3 py-2 text-xs text-[#171614] placeholder:text-[#918D84] focus:outline-none ${
+                          descriptionValidationError
+                            ? "border-[#B91C1C] focus:border-[#B91C1C]"
+                            : "border-[#171614]/15 focus:border-[#171614]"
+                        }`}
                       />
+                      {descriptionValidationError ? (
+                        <span className="mt-1 block text-[11px] text-[#B91C1C]">
+                          {descriptionValidationError}
+                        </span>
+                      ) : (
+                        <span className="mt-1 block text-[10.5px] text-[#8A867D]">
+                          Witty one-liner (4–80 chars) · no links or hashtags
+                        </span>
+                      )}
                     </label>
                   </div>
 

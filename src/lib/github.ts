@@ -4,6 +4,8 @@ import {
   isValidGitHubHandle,
   normalizeTiboNameKey,
   slugifyTiboName,
+  validateTiboDescription,
+  validateTiboName,
 } from "@/lib/tibos";
 
 export {
@@ -11,6 +13,8 @@ export {
   isValidGitHubHandle,
   normalizeTiboNameKey,
   slugifyTiboName,
+  validateTiboDescription,
+  validateTiboName,
 };
 
 export interface RepoConfig {

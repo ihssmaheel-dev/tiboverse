@@ -15,6 +15,8 @@ import {
   normalizeTiboNameKey,
   sanitizeTextInput,
   slugifyTiboName,
+  validateTiboDescription,
+  validateTiboName,
 } from "@/lib/github";
 import {
   acquireInFlightLock,
@@ -149,11 +151,13 @@ export async function POST(request: NextRequest) {
     const name = sanitizeTextInput(rawName);
     const description = sanitizeTextInput(rawDescription);
 
-    if (name.length < 2 || name.length > 28) {
-      return noStoreError("Tibo name must be between 2 and 28 characters.", 400);
+    const nameError = validateTiboName(name);
+    if (nameError) {
+      return noStoreError(nameError, 400);
     }
-    if (description.length < 4 || description.length > 80) {
-      return noStoreError("Description must be between 4 and 80 characters.", 400);
+    const descriptionError = validateTiboDescription(description);
+    if (descriptionError) {
+      return noStoreError(descriptionError, 400);
     }
     if (!(file instanceof File)) {
       return noStoreError("Please attach a 1:1 WebP image.", 400);

@@ -157,6 +157,91 @@ export function normalizeTiboNameKey(name: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
+const URL_OR_DOMAIN_RE =
+  /https?:\/\/|\bwww\.[^\s]+|\b[a-z0-9-]{2,}\.(?:com|net|org|io|ai|dev|app|co|me|xyz|gg|tv|info|biz|uk|in|de|fr|us)\b/i;
+const EMAIL_RE = /\S+@\S+\.\S+/;
+const REPEATED_CHAR_RE = /(.)\1{3,}/i;
+const MENTION_OR_HASHTAG_RE = /(?:^|\s)[@#][a-z0-9_]+/i;
+const LOW_EFFORT_VALUES = new Set([
+  "test",
+  "testing",
+  "asdf",
+  "qwerty",
+  "sample",
+  "example",
+  "untitled",
+  "none",
+  "null",
+  "undefined",
+  "description",
+]);
+
+/** Validate a Tibo display name; returns an error message or null when valid */
+export function validateTiboName(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length < 2) {
+    return "Tibo name must be at least 2 characters.";
+  }
+  if (trimmed.length > 28) {
+    return "Tibo name must be 28 characters or fewer.";
+  }
+  if (!/[a-zA-Z]/.test(trimmed)) {
+    return "Include at least one letter in the Tibo name.";
+  }
+  if (trimmed.split(/\s+/).length > 4) {
+    return "Keep the Tibo name concise (max 4 words).";
+  }
+  if (
+    URL_OR_DOMAIN_RE.test(trimmed) ||
+    EMAIL_RE.test(trimmed) ||
+    MENTION_OR_HASHTAG_RE.test(trimmed)
+  ) {
+    return "Links, emails, @mentions, and hashtags are not allowed in names.";
+  }
+  if (REPEATED_CHAR_RE.test(trimmed)) {
+    return "Avoid repeated characters like \"aaaa\" in the Tibo name.";
+  }
+  const slug = slugifyTiboName(trimmed);
+  const key = normalizeTiboNameKey(trimmed);
+  if (slug.length < 2 || key.length < 2) {
+    return "Use letters or numbers in the name.";
+  }
+  if (RESERVED_SLUGS.has(slug) || key === "tibo" || LOW_EFFORT_VALUES.has(key)) {
+    return "Please choose a more specific Tibo name.";
+  }
+  return null;
+}
+
+/** Validate a Tibo short description; returns an error message or null when valid */
+export function validateTiboDescription(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length < 4) {
+    return "Description must be at least 4 characters.";
+  }
+  if (trimmed.length > 80) {
+    return "Description must be 80 characters or fewer.";
+  }
+  const letters = trimmed.match(/\p{L}/gu) ?? [];
+  if (letters.length < 2) {
+    return "Description must contain real words.";
+  }
+  if (
+    URL_OR_DOMAIN_RE.test(trimmed) ||
+    EMAIL_RE.test(trimmed) ||
+    MENTION_OR_HASHTAG_RE.test(trimmed)
+  ) {
+    return "Links, emails, @mentions, and hashtags are not allowed in descriptions.";
+  }
+  if (REPEATED_CHAR_RE.test(trimmed)) {
+    return "Avoid repeated characters or punctuation spam in the description.";
+  }
+  const normalizedKey = normalizeTiboNameKey(trimmed);
+  if (LOW_EFFORT_VALUES.has(normalizedKey)) {
+    return "Write a fun short caption describing this Tibo.";
+  }
+  return null;
+}
+
 export function getTiboBySlug(slug: string): Tibo | undefined {
   return TIBOS.find((t) => t.slug === slug);
 }
@@ -235,5 +320,9 @@ export function buildTiboGenerationPrompt(idea?: string): string {
     "- Keep the outfit minimal (matte black crew-neck T-shirt by default), unless the variation calls for a costume or shirt change—if changed, keep it subtle, clean, and fitted to the exact same bust-up silhouette.",
     `- ONLY apply this variation: ${variation}`,
     "Keep him clearly recognizable and match the casual candid selfie photo quality of the original image. No studio background, no cluttered scene, no dramatic color grading, and no watermarks.",
+    "",
+    "Also suggest matching submission text:",
+    '- Tibo Name (2-28 chars, punchy name like "Grandpabo", "Baldibo", or "Chubibo" — no links or hashtags)',
+    '- Short Description (4-80 chars, witty one-liner like "Remembering when prompts took three business days." — no links or hashtags)',
   ].join("\n");
 }
