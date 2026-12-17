@@ -25,5 +25,23 @@
     "image": "/tibos/chubibo.webp",
     "contributor": "ihssmaheel-dev",
     "createdAt": "2026-12-14"
+  },
+  {
+    "id": 4,
+    "slug": "kidbo",
+    "name": "Kidbo",
+    "description": "Already shipping features before finishing homework.",
+    "image": "/tibos/kidbo.webp",
+    "contributor": "ihssmaheel-dev",
+    "createdAt": "2026-12-16"
+  },
+  {
+    "id": 5,
+    "slug": "doom-tibo",
+    "name": "Doom Tibo",
+    "description": "The multiverse is in danger. Doctor Doom is still reviewing the pull request.",
+    "image": "/tibos/doom-tibo.webp",
+    "contributor": "ihssmaheel-dev",
+    "createdAt": "2026-12-17"
   }
 ]
