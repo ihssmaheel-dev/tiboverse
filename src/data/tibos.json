@@ -25,5 +25,14 @@
     "image": "/tibos/chubibo.webp",
     "contributor": "ihssmaheel-dev",
     "createdAt": "2026-12-14"
+  },
+  {
+    "id": 4,
+    "slug": "kidbo",
+    "name": "Kidbo",
+    "description": "Already shipping features before finishing homework.",
+    "image": "/tibos/kidbo.webp",
+    "contributor": "ihssmaheel-dev",
+    "createdAt": "2026-12-16"
   }
 ]
